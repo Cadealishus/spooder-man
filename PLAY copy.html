@@ -1,0 +1,3077 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SPOODER-MAN: KICKED OUT OF HOME — YBOY</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:rgba(13,17,23,.88); --border:rgba(140,165,195,.28);
+    --text:#d5dde6; --dim:#8b98a8; --accent:#7fd4ff; --accent2:#ffc98a;
+    --pass:#6ede8a; --fail:#ff7b72;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);
+    color:var(--text);font-family:var(--mono)}
+  #game{display:block;width:100vw;height:100vh;cursor:crosshair}
+
+  #start{position:fixed;inset:0;display:grid;place-items:center;z-index:50;cursor:pointer;
+    background:radial-gradient(circle at 50% 40%,#1b2430 0%,#0a0d12 75%);user-select:none}
+  #start h1{margin:0;font-size:clamp(2.2rem,8vw,4.4rem);letter-spacing:.14em;color:#e8f1fa;
+    text-shadow:0 0 28px rgba(127,212,255,.35)}
+  #start h2{margin:.15rem 0 0;font-size:clamp(.85rem,2.6vw,1.3rem);letter-spacing:.34em;
+    color:var(--accent);font-weight:400}
+  #start .con{margin-top:1.3rem;color:var(--accent2);letter-spacing:.3em;font-size:.7rem;
+    text-transform:uppercase}
+  #start .prompt{margin-top:2.2rem;font-size:1rem;letter-spacing:.22em;color:#f0f6fc;
+    animation:pulse 2.2s ease-in-out infinite}
+  #start .note{margin-top:2rem;font-size:.72rem;line-height:1.7;color:var(--dim);max-width:32rem}
+  @keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+  .inner{text-align:center;padding:2rem}
+
+  #cross{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
+    border-radius:50%;background:rgba(255,255,255,.65);box-shadow:0 0 0 1px rgba(0,0,0,.45);
+    pointer-events:none;z-index:10}
+
+  #help{position:fixed;left:1rem;bottom:1rem;padding:.8rem 1rem;background:var(--panel);
+    border:1px solid var(--border);border-radius:8px;font-size:.68rem;line-height:1.5;
+    z-index:20;max-width:21rem;opacity:0;transform:translateY(6px);pointer-events:none;
+    transition:opacity .22s,transform .22s}
+  #help.on{opacity:1;transform:translateY(0)}
+  #help h3{margin:0 0 .5rem;font-size:.63rem;letter-spacing:.22em;color:var(--accent);font-weight:500}
+  #help dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.15rem .8rem}
+  #help dt{color:var(--accent2);white-space:nowrap}
+  #help dd{margin:0;color:var(--dim)}
+
+  #hud{position:fixed;right:1rem;top:1rem;z-index:20;display:none;gap:.6rem}
+  #hud.on{display:flex;align-items:flex-start}
+  #tele{background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    padding:.6rem .8rem;font-size:.63rem;line-height:1.42;white-space:pre;
+    max-height:calc(100vh - 2rem);overflow-y:auto;min-width:27rem}
+  #side{display:flex;flex-direction:column;gap:.5rem;width:16rem}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    padding:.55rem .7rem;max-height:44vh;overflow-y:auto}
+  .card h4{margin:0 0 .4rem;font-size:.58rem;letter-spacing:.2em;color:var(--accent);font-weight:500}
+  button{font-family:var(--mono);font-size:.58rem;letter-spacing:.06em;padding:.3rem .5rem;
+    background:rgba(127,212,255,.1);border:1px solid var(--border);border-radius:4px;
+    color:var(--text);cursor:pointer;margin:0 .2rem .2rem 0}
+  button:hover{background:rgba(127,212,255,.24)}
+  button.pri{background:rgba(110,222,138,.16);border-color:rgba(110,222,138,.4)}
+  .sl{margin-bottom:.3rem}
+  .sl label{display:flex;justify-content:space-between;font-size:.58rem;color:var(--dim)}
+  .sl b{color:var(--text);font-weight:400}
+  .sl b.mod{color:var(--accent2);font-weight:700}
+  .sl input{width:100%;height:3px;accent-color:var(--accent);cursor:pointer}
+  .chk{padding:.12rem 0;font-size:.55rem;border-bottom:1px solid rgba(140,165,195,.1)}
+  .chk.p{color:var(--pass)} .chk.f{color:var(--fail)}
+  .chk small{display:block;color:var(--dim);font-size:.52rem;padding-left:2.2rem}
+  #sum{font-size:.66rem;padding:.25rem 0;letter-spacing:.06em}
+  #sum.p{color:var(--pass)} #sum.f{color:var(--fail)}
+  #err{position:fixed;inset:0;z-index:99;background:#0d1117;color:#ff7b72;padding:2rem;
+    font-size:.8rem;white-space:pre-wrap;overflow:auto;display:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="start"><div class="inner">
+  <h1>SPOODER-MAN</h1>
+  <h2>KICKED OUT OF HOME</h2>
+  <p class="con">a YBOY exclusive</p>
+  <p class="prompt">click to play</p>
+  <p class="con" style="letter-spacing:.14em;font-size:.62rem;margin-top:.4rem">
+    or press SPACE</p>
+  <p class="note">Movement prototype. No missions, no combat &mdash; the only question
+    is whether moving around is fun.<br><br>
+    Get high &rarr; dive &rarr; web low &rarr; swing through the bottom &rarr; release upward.</p>
+</div></div>
+
+<aside id="help" class="on"><h3>CONTROLS</h3></aside>
+<div id="cross"></div>
+<div id="hud"><pre id="tele"></pre><div id="side">
+  <div class="card"><h4>PRESETS</h4><div id="presets"></div></div>
+  <div class="card"><h4>TUNING</h4><div id="sliders"></div></div>
+  <div class="card"><h4>ZONES &amp; SCENARIOS</h4><div id="zones"></div></div>
+  <div class="card"><h4>SELF-CHECKS</h4><button class="pri" id="runchecks">RUN CHECKS</button>
+    <div id="checks"></div></div>
+</div></div>
+<div id="err"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+window.onerror = function (m, s, l, c, e) {
+  var el = document.getElementById('err');
+  el.style.display = 'block';
+  el.textContent = 'ERROR\n\n' + m + '\n\nline ' + l + ':' + c +
+    (e && e.stack ? '\n\n' + e.stack : '');
+};
+if (typeof THREE === 'undefined') {
+  document.getElementById('err').style.display = 'block';
+  document.getElementById('err').textContent =
+    'three.js failed to load from the CDN.\n\nCheck your internet connection and reload.';
+}
+
+/* ==========================================================================
+   SPOODER-MAN: KICKED OUT OF HOME
+   Single-file build. Same physics as the src/ TypeScript project, inlined so
+   it runs by double-clicking with no install step.
+
+   UNITS: metres, seconds, m/s, m/s^2, radians. +Y up.
+   ========================================================================== */
+
+/* ---------------------------- math ------------------------------------- */
+var EPS = 1e-9, MINLEN = 1e-6;
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function invLerp(a, b, v) { var d = b - a; return Math.abs(d) < EPS ? 0 : clamp01((v - a) / d); }
+function smoothstep(e0, e1, x) { var t = invLerp(e0, e1, x); return t * t * (3 - 2 * t); }
+function expApproach(halfLife, dt) { return halfLife <= EPS ? 1 : 1 - Math.pow(2, -dt / halfLife); }
+
+function V(x, y, z) { this.x = x || 0; this.y = y || 0; this.z = z || 0; }
+V.prototype = {
+  set: function (x, y, z) { this.x = x; this.y = y; this.z = z; return this; },
+  setScalar: function (s) { this.x = s; this.y = s; this.z = s; return this; },
+  copy: function (v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; },
+  clone: function () { return new V(this.x, this.y, this.z); },
+  add: function (v) { this.x += v.x; this.y += v.y; this.z += v.z; return this; },
+  sub: function (v) { this.x -= v.x; this.y -= v.y; this.z -= v.z; return this; },
+  addScaled: function (v, s) { this.x += v.x * s; this.y += v.y * s; this.z += v.z * s; return this; },
+  subVectors: function (a, b) { this.x = a.x - b.x; this.y = a.y - b.y; this.z = a.z - b.z; return this; },
+  scale: function (s) { this.x *= s; this.y *= s; this.z *= s; return this; },
+  negate: function () { this.x = -this.x; this.y = -this.y; this.z = -this.z; return this; },
+  dot: function (v) { return this.x * v.x + this.y * v.y + this.z * v.z; },
+  cross: function (a, b) {
+    var ax = a.x, ay = a.y, az = a.z, bx = b.x, by = b.y, bz = b.z;
+    this.x = ay * bz - az * by; this.y = az * bx - ax * bz; this.z = ax * by - ay * bx; return this;
+  },
+  lengthSq: function () { return this.x * this.x + this.y * this.y + this.z * this.z; },
+  length: function () { return Math.sqrt(this.lengthSq()); },
+  hLength: function () { return Math.sqrt(this.x * this.x + this.z * this.z); },
+  distanceTo: function (v) {
+    var dx = this.x - v.x, dy = this.y - v.y, dz = this.z - v.z;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  },
+  // Never returns NaN: short vectors fall back to a deterministic direction.
+  norm: function (fx, fy, fz) {
+    var l = this.length();
+    if (l < MINLEN) { this.x = fx === undefined ? 0 : fx; this.y = fy === undefined ? 0 : fy;
+      this.z = fz === undefined ? 1 : fz; return this; }
+    var i = 1 / l; this.x *= i; this.y *= i; this.z *= i; return this;
+  },
+  clampLength: function (max) {
+    var l2 = this.lengthSq();
+    if (l2 > max * max && l2 > EPS) { var s = max / Math.sqrt(l2); this.x *= s; this.y *= s; this.z *= s; }
+    return this;
+  },
+  // Remove the component along unit normal n.
+  projectOnPlane: function (n) {
+    var d = this.dot(n); this.x -= n.x * d; this.y -= n.y * d; this.z -= n.z * d; return this;
+  },
+  isFinite: function () {
+    return isFinite(this.x) && isFinite(this.y) && isFinite(this.z);
+  }
+};
+var UP = new V(0, 1, 0), DOWN = new V(0, -1, 0);
+
+function Rng(seed) { this.s = seed >>> 0; }
+Rng.prototype.next = function () {
+  this.s = (this.s + 0x6d2b79f5) >>> 0;
+  var t = this.s;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+Rng.prototype.range = function (a, b) { return a + this.next() * (b - a); };
+Rng.prototype.int = function (a, b) { return Math.floor(this.range(a, b + 1 - 1e-9)); };
+
+function Spring(k, d) { this.v = 0; this.vel = 0; this.k = k; this.d = d; }
+Spring.prototype.step = function (target, dt) {
+  var a = (target - this.v) * this.k - this.vel * this.d;
+  this.vel += a * dt; this.v += this.vel * dt;
+  if (!isFinite(this.v)) { this.v = target; this.vel = 0; }
+  return this.v;
+};
+
+/* ---------------------------- config ------------------------------------ */
+var DEFAULTS = {
+  sim: { physicsHz: 120, maxFrameDelta: 0.10, maxSubsteps: 8, gravity: 26,
+         timeScale: 1, solverIterations: 6, maxSafeSpeed: 250 },
+  body: { radius: 0.40, height: 1.85, mass: 80, skin: 0.02, maxAdvance: 0.18,
+          safeInterval: 0.35, killPlaneY: -60, worldRadius: 900 },
+  ground: { runSpeed: 8.5, sprintSpeed: 14, accel: 42, brake: 34, opposeBrake: 55,
+            inheritedDamping: 0.12, maxSlope: 55 * Math.PI / 180, stepHeight: 0.42,
+            probeDist: 0.35, snapDist: 0.30, jumpHeight: 2.1, coyote: 0.12,
+            jumpBuffer: 0.14, jumpCut: 0.45 },
+  air: { accel: 26, lowBoost: 1.9, lowThreshold: 8, fadeStart: 26, fadeEnd: 55,
+         minControl: 0.22, hDrag: 0.02, vDrag: 0.015, terminal: 62,
+         diveAccel: 34, diveDrag: 0.35, diveSteer: 20, diveTerminal: 95, diveBlend: 0.18 },
+  target: { maxRange: 70, minRange: 4.5, cone: 26 * Math.PI / 180, maxCandidates: 24,
+            coneSamples: 17, groundDot: 0.7, preferredHeight: 4,
+            wAim: 60, wScreen: 18, wHeight: 14, wSide: 8, wSwing: 22,
+            pDistance: 12, pGround: 45, pBehind: 80, directBonus: 35, hysteresis: 8 },
+  tether: { attachSlack: 1.2, minLength: 3.0, maxLength: 80, elasticity: 0.18,
+            bias: 0.35, allowedStretch: 0.04, maxBiasSpeed: 8, maxImpulse: 9000,
+            attachRamp: 0.07, slackHyst: 0.05, reelIn: 11, reelOut: 13, reelTensionCap: 5200 },
+  assist: { purePhysics: false, global: 1, tangential: 15, pump: 11, bottomZone: 0.72,
+            bottomBoost: 9, steering: 13, antiStallSpeed: 7, antiStall: 16,
+            fadeStart: 34, fadeEnd: 62, maxEnergyPerSecond: 3000, maxDeltaV: 0.55 },
+  impact: { minor: 7, moderate: 18, severe: 35, restMinor: 0, restModerate: 0.12,
+            restSevere: 0.28, tanMinor: 0.99, tanModerate: 0.90, tanSevere: 0.74,
+            lockModerate: 0.18, lockSevere: 0.45, lockYboy: 0.60, maxShake: 1, stuckDepth: 0.35 },
+  camera: { baseDist: 6.2, fastDist: 8.6, height: 0.75, shoulder: 0.45, sens: 0.0024,
+            minPitch: -72 * Math.PI / 180, maxPitch: 78 * Math.PI / 180,
+            focusHalf: 0.06, posHalf: 0.075, lookAheadTime: 0.28, accelLookAhead: 0.02,
+            maxLookAhead: 9, baseFov: 70, fastFov: 88, fovSpeed: 55,
+            maxRoll: 5 * Math.PI / 180, rollPerAccel: 0.0035,
+            colRadius: 0.35, colMargin: 0.25, obstructIn: 0.02, obstructOut: 0.22 },
+  visual: { facingRate: 9, lowFacing: 1.2, bank: 0.011, maxBank: 32 * Math.PI / 180,
+            trail: 0.85, trailSpeed: 40, armHalf: 0.05, diveHalf: 0.08,
+            landK: 190, landD: 24, impactK: 120, impactD: 16 },
+  wall: { probeDist: 0.55, minRunSpeed: 7, maxApproachDot: -0.80, runGravity: 0.30,
+          adhesion: 26, runMotor: 16, runDrag: 0.55, climbSpeed: 5.2, climbAccel: 30,
+          slideTerminal: 9, jumpTangent: 0.85, jumpOut: 9.5, jumpUp: 7.5,
+          reattachDelay: 0.22, maxRunTime: 3.2, minNormalY: 0.35 },
+  zip: { range: 95, accel: 150, targetSpeed: 52, lateralKeep: 0.55, arriveRadius: 4.5,
+         arriveDamp: 0.55, sweepRadius: 0.5, timeout: 3.0, gravityScale: 0.15 },
+  launch: { range: 14, stageSpeed: 16, stageOffset: 1.6, minCharge: 0.12, maxCharge: 0.75,
+            minSpeed: 12, maxSpeed: 30, upBias: 0.55, outBias: 0.45, carry: 0.6, timeout: 2.5 },
+  npc: { count: 46, walkMin: 1.1, walkMax: 2.0, nearDist: 70, midDist: 160, farDist: 340,
+         reactRadius: 9, reactSpeed: 12, pushRadius: 1.2, idleChance: 0.12 },
+  fx: { streakSpeed: 26, streakCount: 90, streakSpread: 22, dustCount: 14,
+        windowLights: true, shadows: false },
+  world: { seed: 20260811, roadWidth: 18, sidewalk: 3.5, blockSize: 62,
+           blocksX: 4, blocksZ: 4, floorHeight: 3.2 }
+};
+function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+var C = deepClone(DEFAULTS);
+function applyCfg(patch) { for (var k in patch) if (C[k]) for (var j in patch[k]) C[k][j] = patch[k][j]; }
+
+var PRESETS = {
+  'PURE PHYSICS': { assist: { purePhysics: true, global: 0 }, tether: { elasticity: 0.05 } },
+  'YBOY DEFAULT': deepClone(DEFAULTS),
+  'NONSENSE': { sim: { gravity: 34 },
+    tether: { elasticity: 0.72, attachSlack: 2.4, reelIn: 20 },
+    assist: { purePhysics: false, global: 1.85, maxEnergyPerSecond: 7500, maxDeltaV: 1.1 },
+    air: { diveAccel: 52, diveTerminal: 130 } }
+};
+
+/* ---------------------------- clock ------------------------------------- */
+function Clock() { this.fixedDt = 1 / C.sim.physicsHz; this.acc = 0; this.alpha = 0;
+  this.steps = 0; this.total = 0; this.capHit = false; this.ms = 0;
+  this.paused = false; this.pending = 0; }
+Clock.prototype.advance = function (raw, step) {
+  this.fixedDt = 1 / C.sim.physicsHz;
+  var d = raw;
+  if (!isFinite(d) || d < 0) d = 0;
+  if (d > C.sim.maxFrameDelta) d = C.sim.maxFrameDelta;  // tab-resume guard
+  d *= Math.max(0, C.sim.timeScale);
+  this.capHit = false; this.steps = 0;
+  var t0 = performance.now();
+  if (this.paused) {
+    while (this.pending > 0) { this.pending--; step(this.fixedDt); this.total++; this.steps++; }
+    this.ms = performance.now() - t0; this.alpha = 1; return;
+  }
+  this.acc += d;
+  var n = 0;
+  while (this.acc >= this.fixedDt) {
+    if (n >= C.sim.maxSubsteps) { this.capHit = true; this.acc = 0; break; }
+    this.acc -= this.fixedDt; step(this.fixedDt); this.total++; n++;
+  }
+  this.ms = performance.now() - t0; this.steps = n;
+  this.alpha = clamp(this.acc / this.fixedDt, 0, 1);
+  if (!isFinite(this.alpha)) this.alpha = 0;
+};
+Clock.prototype.flush = function () { this.acc = 0; this.alpha = 0; };
+
+/* ---------------------------- input ------------------------------------- */
+var KEYS = {
+  KeyW: 'fwd', KeyS: 'back', KeyA: 'left', KeyD: 'right',
+  ArrowUp: 'fwd', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right',
+  Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint',
+  KeyR: 'reelIn', KeyF: 'reelOut', Backspace: 'reset',
+  KeyQ: 'zip', KeyE: 'launch'
+};
+var MOUSE = { 0: 'webL', 2: 'webR' };
+var HELP = [
+  ['W A S D', 'Move'], ['Mouse', 'Look / aim'], ['Space', 'Jump'],
+  ['Shift', 'Sprint (ground) / Dive (air)'],
+  ['Left Mouse', 'Left web — hold to attach, release to let go'],
+  ['Right Mouse', 'Right web — hold to attach, release to let go'],
+  ['Q', 'Web zip — pull to a target'],
+  ['E', 'Point launch — hold near a surface, release'],
+  ['Into a wall', 'Wall run / climb — Space to wall jump'],
+  ['R / F', 'Reel in / out'], ['Backspace', 'Reset to safe position'],
+  ['F1', 'Developer overlay'], ['P', 'Pause'], [']', 'Single physics step'],
+  ['T', 'Slow motion'], ['1–6', 'Scenarios'], ['Esc', 'Release mouse']
+];
+
+function Input(canvas) {
+  this.a = {}; this.canvas = canvas; this.locked = false;
+  this.dx = 0; this.dy = 0; this.lookX = 0; this.lookY = 0;
+  this.onLost = null;
+  var names = {}, k;
+  for (k in KEYS) names[KEYS[k]] = 1;
+  for (k in MOUSE) names[MOUSE[k]] = 1;
+  for (k in names) this.a[k] = { down: false, pL: false, rL: false, p: false, r: false };
+  var self = this;
+  addEventListener('keydown', function (e) {
+    var act = KEYS[e.code];
+    if (e.code === 'Space' || e.code === 'Backspace') e.preventDefault();
+    if (!act || e.repeat) return; self.setDown(act, true);
+  });
+  addEventListener('keyup', function (e) { var a = KEYS[e.code]; if (a) self.setDown(a, false); });
+  canvas.addEventListener('mousedown', function (e) {
+    var a = MOUSE[e.button]; if (a) { e.preventDefault(); self.setDown(a, true); } });
+  addEventListener('mouseup', function (e) { var a = MOUSE[e.button]; if (a) self.setDown(a, false); });
+  addEventListener('mousemove', function (e) {
+    if (!self.locked) return; self.dx += e.movementX; self.dy += e.movementY; });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  canvas.addEventListener('click', function () {
+    if (!self.locked && canvas.requestPointerLock) canvas.requestPointerLock(); });
+  document.addEventListener('pointerlockchange', function () {
+    self.locked = document.pointerLockElement === canvas;
+    if (!self.locked) { self.releaseAll(); if (self.onLost) self.onLost(); } });
+  addEventListener('blur', function () { self.releaseAll(); if (self.onLost) self.onLost(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { self.releaseAll(); if (self.onLost) self.onLost(); } });
+}
+Input.prototype.setDown = function (a, down) {
+  var s = this.a[a]; if (!s || s.down === down) return;
+  s.down = down; if (down) s.pL = true; else s.rL = true;
+};
+// Focus loss must synthesize releases, or a held web stays attached forever.
+Input.prototype.releaseAll = function () {
+  for (var k in this.a) { var s = this.a[k]; if (s.down) { s.down = false; s.rL = true; } }
+  this.dx = 0; this.dy = 0;
+};
+Input.prototype.beginFrame = function () {
+  this.lookX = this.dx; this.lookY = this.dy; this.dx = 0; this.dy = 0; };
+// Latched edges move into step-visible flags: seen exactly once, never zero.
+Input.prototype.beginStep = function () {
+  for (var k in this.a) { var s = this.a[k]; s.p = s.pL; s.r = s.rL; s.pL = false; s.rL = false; } };
+Input.prototype.held = function (a) { return this.a[a] ? this.a[a].down : false; };
+Input.prototype.pressed = function (a) { return this.a[a] ? this.a[a].p : false; };
+Input.prototype.released = function (a) { return this.a[a] ? this.a[a].r : false; };
+Input.prototype.mx = function () { return (this.held('right') ? 1 : 0) - (this.held('left') ? 1 : 0); };
+Input.prototype.my = function () { return (this.held('fwd') ? 1 : 0) - (this.held('back') ? 1 : 0); };
+
+/* ---------------------------- physics world ----------------------------- */
+var L_SOLID = 1, L_ANCHOR = 2, L_GROUND = 4;
+
+function World() {
+  this.boxes = []; this.nextId = 1; this.cell = 20; this.grid = {};
+  this.byId = {}; this.built = false; this.stamp = null; this.stampN = 0; this.cand = [];
+  this.rayN = new V(); this.rayF = new V(); this.losDir = new V();
+  this.hit = { d: 0, p: new V(), n: new V(), i: -1, id: -1, layer: 0 };
+  this.cPool = []; this.moveScratch = [];
+  this.reported = []; for (var i = 0; i < 12; i++) this.reported.push(this.newContact());
+  this.mr = { contacts: [], count: 0, embedded: false, maxDepth: 0 };
+}
+World.prototype.newContact = function () {
+  return { n: new V(), p: new V(), depth: 0, i: -1, id: -1, layer: 0 }; };
+World.prototype.add = function (cx, cy, cz, hx, hy, hz, layer) {
+  var b = { cx: cx, cy: cy, cz: cz, hx: hx, hy: hy, hz: hz,
+            layer: layer === undefined ? (L_SOLID | L_ANCHOR) : layer, id: this.nextId++ };
+  this.boxes.push(b); this.built = false; return b;
+};
+World.prototype.clear = function () {
+  this.boxes.length = 0; this.grid = {}; this.byId = {}; this.nextId = 1; this.built = false; };
+World.prototype.build = function () {
+  this.grid = {}; this.byId = {};
+  for (var i = 0; i < this.boxes.length; i++) this.byId[this.boxes[i].id] = this.boxes[i];
+  for (i = 0; i < this.boxes.length; i++) {
+    var b = this.boxes[i];
+    var x0 = Math.floor((b.cx - b.hx) / this.cell), x1 = Math.floor((b.cx + b.hx) / this.cell);
+    var z0 = Math.floor((b.cz - b.hz) / this.cell), z1 = Math.floor((b.cz + b.hz) / this.cell);
+    for (var x = x0; x <= x1; x++) for (var z = z0; z <= z1; z++) {
+      var k = x + ',' + z; (this.grid[k] || (this.grid[k] = [])).push(i);
+    }
+  }
+  this.stamp = new Int32Array(this.boxes.length); this.stampN = 0; this.built = true;
+};
+World.prototype.query = function (minX, minZ, maxX, maxZ) {
+  if (!this.built) this.build();
+  var out = this.cand; out.length = 0; this.stampN++;
+  var x0 = Math.floor(minX / this.cell), x1 = Math.floor(maxX / this.cell);
+  var z0 = Math.floor(minZ / this.cell), z1 = Math.floor(maxZ / this.cell);
+  for (var x = x0; x <= x1; x++) for (var z = z0; z <= z1; z++) {
+    var list = this.grid[x + ',' + z]; if (!list) continue;
+    for (var i = 0; i < list.length; i++) {
+      var idx = list[i]; if (this.stamp[idx] === this.stampN) continue;
+      this.stamp[idx] = this.stampN; out.push(idx);
+    }
+  }
+  return out;
+};
+// Ray vs AABB slab test. Writes the face normal, returns entry distance or -1.
+World.prototype.rayBox = function (ox, oy, oz, dx, dy, dz, b, maxD, outN) {
+  var ix = 1 / (dx === 0 ? EPS : dx), iy = 1 / (dy === 0 ? EPS : dy), iz = 1 / (dz === 0 ? EPS : dz);
+  var t1 = (b.cx - b.hx - ox) * ix, t2 = (b.cx + b.hx - ox) * ix;
+  var t3 = (b.cy - b.hy - oy) * iy, t4 = (b.cy + b.hy - oy) * iy;
+  var t5 = (b.cz - b.hz - oz) * iz, t6 = (b.cz + b.hz - oz) * iz;
+  var xmin = Math.min(t1, t2), xmax = Math.max(t1, t2);
+  var ymin = Math.min(t3, t4), ymax = Math.max(t3, t4);
+  var zmin = Math.min(t5, t6), zmax = Math.max(t5, t6);
+  var tmin = Math.max(xmin, ymin, zmin), tmax = Math.min(xmax, ymax, zmax);
+  if (tmax < 0 || tmin > tmax || tmin > maxD) return -1;
+  if (tmin === xmin) outN.set(dx > 0 ? -1 : 1, 0, 0);
+  else if (tmin === ymin) outN.set(0, dy > 0 ? -1 : 1, 0);
+  else outN.set(0, 0, dz > 0 ? -1 : 1);
+  return tmin < 0 ? 0 : tmin;
+};
+World.prototype.raycast = function (o, d, maxD, mask, ignoreId) {
+  if (!this.built) this.build();
+  var bestT = maxD, bestI = -1;
+  var bn = this.rayN.set(0, 1, 0), sc = this.rayF;   // dedicated scratch
+  for (var i = 0; i < this.boxes.length; i++) {
+    var b = this.boxes[i];
+    if (mask && !(b.layer & mask)) continue;
+    if (ignoreId !== undefined && b.id === ignoreId) continue;
+    var t = this.rayBox(o.x, o.y, o.z, d.x, d.y, d.z, b, bestT, sc);
+    if (t >= 0 && t < bestT) { bestT = t; bestI = i; bn.copy(sc); }
+  }
+  if (bestI < 0) return null;
+  var h = this.hit;
+  h.d = bestT; h.p.copy(o).addScaled(d, bestT); h.n.copy(bn);
+  h.i = bestI; h.id = this.boxes[bestI].id; h.layer = this.boxes[bestI].layer;
+  return h;
+};
+// A tether must not pass through a nearer building.
+World.prototype.los = function (from, to, ignoreId, slack) {
+  var d = this.losDir.subVectors(to, from);     // own scratch, survives raycast
+  var dist = d.length(); if (dist < EPS) return true;
+  d.scale(1 / dist);
+  return this.raycast(from, d, dist - (slack === undefined ? 0.35 : slack), L_SOLID, ignoreId) === null;
+};
+// Approximate: expand boxes by r and raycast. Corners go boxy; fine for camera.
+World.prototype.sphereCast = function (o, d, r, maxD) {
+  if (!this.built) this.build();
+  var bestT = maxD, bestI = -1, bn = this.rayN.set(0, 1, 0), sc = this.rayF;
+  var e = { cx: 0, cy: 0, cz: 0, hx: 0, hy: 0, hz: 0 };
+  for (var i = 0; i < this.boxes.length; i++) {
+    var b = this.boxes[i]; if (!(b.layer & L_SOLID)) continue;
+    e.cx = b.cx; e.cy = b.cy; e.cz = b.cz; e.hx = b.hx + r; e.hy = b.hy + r; e.hz = b.hz + r;
+    var t = this.rayBox(o.x, o.y, o.z, d.x, d.y, d.z, e, bestT, sc);
+    if (t >= 0 && t < bestT) { bestT = t; bestI = i; bn.copy(sc); }
+  }
+  if (bestI < 0) return null;
+  var h = this.hit; h.d = bestT; h.p.copy(o).addScaled(d, bestT); h.n.copy(bn);
+  h.i = bestI; h.id = this.boxes[bestI].id; h.layer = this.boxes[bestI].layer;
+  return h;
+};
+/* Vertical capsule vs AABB. Because the capsule never rotates, this collapses
+   to "closest point between a vertical segment and a box" — a few clamps. */
+World.prototype.capsuleBox = function (px, py, pz, r, half, b, out) {
+  var segTop = py + half, segBot = py - half;
+  var bMinY = b.cy - b.hy, bMaxY = b.cy + b.hy;
+  var cx = clamp(px, b.cx - b.hx, b.cx + b.hx);
+  var cz = clamp(pz, b.cz - b.hz, b.cz + b.hz);
+  var sy, cy;
+  if (segTop < bMinY) { sy = segTop; cy = bMinY; }
+  else if (segBot > bMaxY) { sy = segBot; cy = bMaxY; }
+  else { var lo = Math.max(segBot, bMinY), hi = Math.min(segTop, bMaxY); sy = (lo + hi) * 0.5; cy = sy; }
+  var dx = px - cx, dy = sy - cy, dz = pz - cz;
+  var d2 = dx * dx + dy * dy + dz * dz;
+  if (d2 >= r * r) return -1;
+  var dist = Math.sqrt(d2);
+  if (dist < 1e-6) {
+    // Segment sample is inside the box: push out along least penetration so we
+    // never normalize a zero vector.
+    var pX = b.hx - Math.abs(px - b.cx), pY = b.hy - Math.abs(sy - b.cy), pZ = b.hz - Math.abs(pz - b.cz);
+    if (pX <= pY && pX <= pZ) { dx = px < b.cx ? -1 : 1; dy = 0; dz = 0; out.depth = r + pX; }
+    else if (pY <= pZ) { dx = 0; dy = sy < b.cy ? -1 : 1; dz = 0; out.depth = r + pY; }
+    else { dx = 0; dy = 0; dz = pz < b.cz ? -1 : 1; out.depth = r + pZ; }
+    dist = 1;
+  } else out.depth = r - dist;
+  var inv = 1 / dist;
+  out.n.set(dx * inv, dy * inv, dz * inv);
+  out.p.set(cx, cy, cz); out.id = b.id; out.layer = b.layer;
+  return out.depth;
+};
+World.prototype.contacts = function (c, r, half, out) {
+  var reach = r + 0.05, totalHalf = half + r;
+  var list = this.query(c.x - reach, c.z - reach, c.x + reach, c.z + reach);
+  var n = 0;
+  for (var i = 0; i < list.length; i++) {
+    var idx = list[i], b = this.boxes[idx];
+    if (!(b.layer & L_SOLID)) continue;
+    if (c.y + totalHalf < b.cy - b.hy) continue;
+    if (c.y - totalHalf > b.cy + b.hy) continue;
+    while (this.cPool.length <= n) this.cPool.push(this.newContact());
+    var slot = this.cPool[n];
+    if (this.capsuleBox(c.x, c.y, c.z, r, half, b, slot) > 0) { slot.i = idx; out[n] = slot; n++; }
+  }
+  return n;
+};
+/* Swept move. The capsule never advances more than maxAdvance per iteration,
+   which is what stops an 80 m/s player passing through a thin wall. */
+World.prototype.moveCapsule = function (center, delta, vel, r, half, skin, maxAdvance) {
+  var res = this.mr;
+  res.contacts.length = 0; res.count = 0; res.embedded = false; res.maxDepth = 0;
+  var sc = this.moveScratch, i, k;
+  var pre = this.contacts(center, r, half, sc);
+  for (i = 0; i < pre; i++) if (sc[i].depth > skin * 2) { res.embedded = true; break; }
+
+  var dist = Math.sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  var steps = Math.max(1, Math.ceil(dist / Math.max(maxAdvance, 1e-4)));
+  var sx = delta.x / steps, sy = delta.y / steps, sz = delta.z / steps;
+
+  for (var s = 0; s < steps; s++) {
+    center.x += sx; center.y += sy; center.z += sz;
+    for (var iter = 0; iter < 4; iter++) {
+      var n = this.contacts(center, r, half, sc);
+      if (n === 0) break;
+      var any = false;
+      for (i = 0; i < n; i++) {
+        var c = sc[i]; if (c.depth <= 0) continue;
+        center.addScaled(c.n, c.depth + skin); any = true;
+        if (c.depth > res.maxDepth) res.maxDepth = c.depth;
+        // Remove velocity into the surface. Tangential is untouched.
+        var vn = vel.dot(c.n); if (vn < 0) vel.addScaled(c.n, -vn);
+        if (res.count < this.reported.length) {
+          var st = this.reported[res.count];
+          st.n.copy(c.n); st.p.copy(c.p); st.depth = c.depth; st.id = c.id; st.layer = c.layer;
+          res.contacts.push(st); res.count++;
+        }
+      }
+      if (!any) break;
+    }
+  }
+  return res;
+};
+World.prototype.depenetrate = function (center, r, half, skin) {
+  var sc = this.moveScratch;
+  for (var it = 0; it < 8; it++) {
+    var n = this.contacts(center, r, half, sc);
+    if (n === 0) return true;
+    var moved = false;
+    for (var i = 0; i < n; i++) { var c = sc[i]; if (c.depth > 0) { center.addScaled(c.n, c.depth + skin); moved = true; } }
+    if (!moved) return true;
+  }
+  return this.contacts(center, r, half, sc) === 0;
+};
+
+/* ---------------------------- player body ------------------------------- */
+function Body(world) {
+  this.world = world;
+  this.pos = new V(); this.prev = new V(); this.vel = new V(); this.accel = new V();
+  this.lastVel = new V();
+  this.grounded = false; this.groundN = new V(0, 1, 0);
+  this.sinceGround = Infinity; this.timeGrounded = 0;
+  // Orthogonal facts, not one enum: you can be airborne AND tethered AND next
+  // to a runnable wall all at once, and each system needs to reason separately.
+  this.caps = { grounded: false, airborne: true, diving: false, webL: false, webR: false,
+                recovering: false, hasWall: false, wallRun: false, wallClimb: false,
+                wallSlide: false, zipping: false, launching: false };
+  this.presentation = 'airborne';
+  this.safe = new V(); this.safeAge = 0; this.safeTimer = 0;
+  this.lastImpact = { closing: 0, n: new V(0, 1, 0), p: new V(), cat: 'none', t: -Infinity };
+  this.lock = 0; this.finite = true; this.recoveries = 0; this.clamps = 0; this.simTime = 0;
+  this.sc = []; this.tmp = new V(); this.probeO = new V();
+}
+Object.defineProperty(Body.prototype, 'radius', { get: function () { return C.body.radius; } });
+Object.defineProperty(Body.prototype, 'half', {
+  get: function () { return Math.max(0.01, C.body.height * 0.5 - C.body.radius); } });
+Object.defineProperty(Body.prototype, 'speed', { get: function () { return this.vel.length(); } });
+Object.defineProperty(Body.prototype, 'hSpeed', { get: function () { return this.vel.hLength(); } });
+// Solve the tether from the body centre, not the hand: hand-origin ropes add
+// torque and limb-driven instability. The hand is a visual endpoint only.
+Body.prototype.tetherOrigin = function (out) { return out.copy(this.pos); };
+Body.prototype.spawn = function (x, y, z) {
+  this.pos.set(x, y, z); this.prev.set(x, y, z); this.vel.setScalar(0); this.accel.setScalar(0);
+  this.lastVel.setScalar(0); this.safe.set(x, y, z); this.safeAge = 0; this.safeTimer = 0;
+  this.grounded = false; this.sinceGround = Infinity; this.timeGrounded = 0;
+  this.lock = 0; this.finite = true; this.lastImpact.cat = 'none'; this.lastImpact.closing = 0;
+};
+Body.prototype.beginStep = function () { this.prev.copy(this.pos); this.lastVel.copy(this.vel); };
+Body.prototype.updateGrounded = function (dt) {
+  var g = C.ground, was = this.grounded, found = false, bestDot = -1;
+  var bn = this.tmp.set(0, 1, 0);
+  var n = this.world.contacts(this.pos, this.radius, this.half, this.sc);
+  for (var i = 0; i < n; i++) {
+    var c = this.sc[i];
+    if (c.n.y > Math.cos(g.maxSlope) && c.n.y > bestDot) { bestDot = c.n.y; bn.copy(c.n); found = true; }
+  }
+  if (!found) {
+    this.probeO.set(this.pos.x, this.pos.y - this.half, this.pos.z);
+    var hit = this.world.raycast(this.probeO, DOWN, this.radius + g.probeDist, L_SOLID);
+    if (hit && hit.n.y > Math.cos(g.maxSlope) && this.vel.y <= 0.5) {
+      found = true; bn.copy(hit.n);
+      var gap = hit.d - this.radius;
+      // Snap down only when descending — never yank a rising player out of a jump.
+      if (gap > 0 && gap < g.snapDist && this.vel.y <= 0) this.pos.y -= gap;
+    }
+  }
+  this.grounded = found;
+  if (found) { this.groundN.copy(bn).norm(0, 1, 0); this.sinceGround = 0;
+    this.timeGrounded = was ? this.timeGrounded + dt : 0; }
+  else { this.groundN.set(0, 1, 0); this.sinceGround += dt; this.timeGrounded = 0; }
+  this.caps.grounded = found; this.caps.airborne = !found;
+};
+Body.prototype.coyote = function () { return this.sinceGround <= C.ground.coyote; };
+Body.prototype.postStep = function (dt) {
+  if (dt > 0) {
+    var b = 0.25;
+    this.accel.x += ((this.vel.x - this.lastVel.x) / dt - this.accel.x) * b;
+    this.accel.y += ((this.vel.y - this.lastVel.y) / dt - this.accel.y) * b;
+    this.accel.z += ((this.vel.z - this.lastVel.z) / dt - this.accel.z) * b;
+  }
+  if (this.lock > 0) this.lock = Math.max(0, this.lock - dt);
+  this.caps.recovering = this.lock > 0;
+  this.simTime += dt; this.safeAge += dt; this.safeTimer += dt;
+};
+Body.prototype.recordSafe = function () {
+  if (this.safeTimer < C.body.safeInterval) return;
+  this.safeTimer = 0;
+  if (!this.grounded || this.lock > 0) return;
+  var n = this.world.contacts(this.pos, this.radius, this.half, this.sc);
+  for (var i = 0; i < n; i++) if (this.sc[i].depth > C.body.skin * 3) return;  // never store embedded
+  this.safe.copy(this.pos); this.safeAge = 0;
+};
+Body.prototype.recover = function () {
+  this.pos.copy(this.safe); this.prev.copy(this.safe);
+  this.vel.setScalar(0); this.accel.setScalar(0);
+  this.world.depenetrate(this.pos, this.radius, this.half, C.body.skin);
+  this.lock = 0; this.finite = true; this.recoveries++;
+};
+Body.prototype.validate = function () {
+  if (!this.pos.isFinite() || !this.vel.isFinite()) { this.finite = false; this.recover(); return true; }
+  var h = Math.sqrt(this.pos.x * this.pos.x + this.pos.z * this.pos.z);
+  if (this.pos.y < C.body.killPlaneY || h > C.body.worldRadius) { this.recover(); return true; }
+  var s = this.vel.length();
+  if (s > C.sim.maxSafeSpeed) { this.vel.scale(C.sim.maxSafeSpeed / s); this.clamps++; }
+  return false;
+};
+Body.prototype.render = function (a, out) {
+  a = clamp(a, 0, 1);
+  out.x = this.prev.x + (this.pos.x - this.prev.x) * a;
+  out.y = this.prev.y + (this.pos.y - this.prev.y) * a;
+  out.z = this.prev.z + (this.pos.z - this.prev.z) * a;
+  return out;
+};
+
+/* ---------------------------- ground motor ------------------------------ */
+function GroundMotor() {
+  this.buffer = 0; this.rising = false; this.jumped = false;
+  this.des = new V(); this.tan = new V(); this.tmp = new V();
+}
+GroundMotor.prototype.reset = function () { this.buffer = 0; this.rising = false; };
+GroundMotor.prototype.update = function (body, input, yaw, dt) {
+  var g = C.ground; this.jumped = false;
+  if (input.pressed('jump')) this.buffer = g.jumpBuffer;
+  else if (this.buffer > 0) this.buffer = Math.max(0, this.buffer - dt);
+
+  if (this.rising) {
+    if (!input.held('jump')) { if (body.vel.y > 0) body.vel.y *= g.jumpCut; this.rising = false; }
+    else if (body.vel.y <= 0) this.rising = false;
+  }
+  // Evaluated BEFORE the grounded check — coyote time exists for exactly the
+  // case where the player has already left the ground.
+  if (this.buffer > 0 && (body.grounded || body.coyote())) { this.jump(body); this.buffer = 0; }
+  if (!body.grounded) return;
+
+  var mx = input.mx(), my = input.my(), has = mx !== 0 || my !== 0;
+  var s = Math.sin(yaw), c = Math.cos(yaw);
+  this.des.set(c * mx + -s * my, 0, -s * mx + -c * my);
+  if (has) {
+    this.des.norm(-s, 0, -c);
+    this.des.projectOnPlane(body.groundN);
+    var l = this.des.length();
+    if (l > EPS) this.des.scale(1 / l); else this.des.setScalar(0);
+  }
+  var ctrl = body.lock > 0 ? 0.35 : 1;
+  var target = input.held('sprint') ? g.sprintSpeed : g.runSpeed;
+
+  if (has) {
+    var along = body.vel.dot(this.des);
+    // Accelerate UP TO target — never clamp DOWN to it. Landing at 40 m/s must
+    // leave you at 40 m/s.
+    if (along < target) body.vel.addScaled(this.des, Math.min(g.accel * ctrl * dt, target - along));
+    // Traction limit: bleed lateral so a hard turn curves instead of snapping.
+    this.tan.set(body.vel.x, 0, body.vel.z);
+    var alongNow = this.tan.dot(this.des);
+    this.tmp.copy(this.des).scale(alongNow);
+    this.tan.sub(this.tmp);
+    var lat = this.tan.length();
+    if (lat > EPS) { this.tan.scale(1 / lat); body.vel.addScaled(this.tan, -Math.min(lat, g.accel * ctrl * dt)); }
+    if (along < -0.5) body.vel.addScaled(this.des, Math.min(g.opposeBrake * ctrl * dt, Math.abs(along)));
+  } else {
+    this.tmp.set(body.vel.x, 0, body.vel.z);
+    var hs = this.tmp.length();
+    if (hs > EPS) { this.tmp.scale(1 / hs); body.vel.addScaled(this.tmp, -Math.min(g.brake * dt, hs)); }
+  }
+  // Tiny decay, and only above sprint speed.
+  this.tmp.set(body.vel.x, 0, body.vel.z);
+  var hsp = this.tmp.length();
+  if (hsp > g.sprintSpeed && g.inheritedDamping > 0) {
+    var sc = (hsp - (hsp - g.sprintSpeed) * g.inheritedDamping * dt) / hsp;
+    body.vel.x *= sc; body.vel.z *= sc;
+  }
+};
+// v = sqrt(2gh): retuning gravity does not silently retune jump height.
+GroundMotor.prototype.jump = function (body) {
+  var js = Math.sqrt(Math.max(0, 2 * C.sim.gravity * C.ground.jumpHeight));
+  if (body.vel.y < 0) body.vel.y = 0;   // remove only unwanted downward motion
+  body.vel.y += js;
+  body.grounded = false; body.caps.grounded = false; body.caps.airborne = true;
+  body.sinceGround = C.ground.coyote + 1;
+  this.rising = true; this.jumped = true;
+};
+
+/* ---------------------------- air motor --------------------------------- */
+function AirMotor() { this.dive = 0; this.diving = false; this.des = new V(); this.lat = new V(); }
+AirMotor.controlFactor = function (speed) {
+  var a = C.air;
+  if (speed < a.lowThreshold) {
+    var t = clamp01(speed / Math.max(a.lowThreshold, EPS));
+    return a.lowBoost + (1 - a.lowBoost) * t;
+  }
+  return 1 + (a.minControl - 1) * smoothstep(a.fadeStart, a.fadeEnd, speed);
+};
+AirMotor.prototype.reset = function () { this.dive = 0; this.diving = false; };
+AirMotor.prototype.updateDive = function (body, input, dt, allow) {
+  var a = C.air;
+  this.diving = allow && input.held('sprint') && !body.grounded;
+  this.dive += ((this.diving ? 1 : 0) - this.dive) * expApproach(Math.max(a.diveBlend * 0.5, 1e-3), dt);
+  if (this.dive < 1e-3) this.dive = 0;
+  body.caps.diving = this.dive > 0.5;
+};
+AirMotor.prototype.gravityDrag = function (body, dt) {
+  var a = C.air;
+  body.vel.y -= (C.sim.gravity + a.diveAccel * this.dive) * dt;
+  var ds = 1 - (1 - a.diveDrag) * this.dive;
+  var hd = a.hDrag * ds;
+  if (hd > 0) { var f = Math.max(0, 1 - hd * dt); body.vel.x *= f; body.vel.z *= f; }
+  var term = this.diving ? a.diveTerminal : a.terminal;
+  if (body.vel.y < 0) {
+    var vd = a.vDrag * ds; if (vd > 0) body.vel.y *= Math.max(0, 1 - vd * dt);
+    if (body.vel.y < -term) { var over = -body.vel.y - term;
+      body.vel.y += Math.min(over, over * 6 * dt + 0.05); }
+  }
+};
+AirMotor.prototype.update = function (body, input, yaw, dt, allowDive) {
+  var a = C.air;
+  this.updateDive(body, input, dt, allowDive);
+  var mx = input.mx(), my = input.my(), has = mx !== 0 || my !== 0;
+  var s = Math.sin(yaw), c = Math.cos(yaw);
+  this.des.set(c * mx + -s * my, 0, -s * mx + -c * my);
+  if (has) this.des.norm(-s, 0, -c);
+
+  var speed = body.speed;
+  var ctrl = AirMotor.controlFactor(speed) * (body.lock > 0 ? 0.3 : 1);
+  if (has) {
+    var base = this.diving ? a.diveSteer : a.accel;
+    this.lat.copy(this.des);
+    // Add acceleration; never rotate the velocity vector toward input.
+    var along = this.des.dot(body.vel);
+    if (along > a.fadeStart) this.lat.scale(1 - smoothstep(a.fadeStart, a.fadeEnd, along) * 0.85);
+    body.vel.addScaled(this.lat, base * ctrl * dt);
+  }
+  this.gravityDrag(body, dt);
+};
+
+/* ---------------------------- impacts ----------------------------------- */
+function Impacts() { this.shake = 0; this.recoil = 0; this.dir = new V();
+  this.lastT = -Infinity; this.tan = new V(); }
+Impacts.classify = function (closing) {
+  var i = C.impact;
+  if (closing < i.minor) return 'minor';
+  if (closing < i.moderate) return 'moderate';
+  if (closing < i.severe) return 'severe';
+  return 'yboy';
+};
+// Severity is closing speed ALONG THE NORMAL, not total speed. A 50 m/s skim
+// along a wall must not be treated like a 50 m/s head-on hit.
+Impacts.closing = function (vel, n) { return Math.max(0, -vel.dot(n)); };
+Impacts.prototype.reset = function () { this.shake = 0; this.recoil = 0; this.lastT = -Infinity; };
+Impacts.prototype.resolve = function (body, move, preVel) {
+  if (move.count === 0) return 'none';
+  var worst = 0, wi = -1;
+  for (var i = 0; i < move.contacts.length; i++) {
+    var cl = Impacts.closing(preVel, move.contacts[i].n);
+    if (cl > worst) { worst = cl; wi = i; }
+  }
+  if (wi < 0 || worst < 0.5) return 'none';
+  var contact = move.contacts[wi], cat = Impacts.classify(worst), ic = C.impact;
+  var isNew = body.simTime - this.lastT > 0.12;   // one crash, not ten
+  var rest = 0, tanKeep = 1, lock = 0;
+  if (cat === 'minor') { rest = ic.restMinor; tanKeep = ic.tanMinor; }
+  else if (cat === 'moderate') { rest = ic.restModerate; tanKeep = ic.tanModerate; lock = ic.lockModerate; }
+  else if (cat === 'severe') { rest = ic.restSevere; tanKeep = ic.tanSevere; lock = ic.lockSevere; }
+  else { rest = ic.restSevere; tanKeep = ic.tanSevere; lock = ic.lockYboy; }
+
+  if (rest > 0) body.vel.addScaled(contact.n, worst * rest);
+  if (tanKeep < 1) {
+    this.tan.copy(body.vel).projectOnPlane(contact.n);
+    body.vel.addScaled(this.tan, tanKeep - 1);
+  }
+  // Take the longer lock, never stack — a bouncing crash must not lock you out.
+  if (isNew && lock > body.lock) body.lock = lock;
+  if (isNew) {
+    var sev = clamp01(worst / Math.max(ic.severe, 1));
+    this.shake = Math.min(ic.maxShake, Math.max(this.shake, sev));
+    this.recoil = Math.max(this.recoil, sev);
+    this.dir.copy(contact.n).negate();
+    this.lastT = body.simTime;
+    body.lastImpact.closing = worst; body.lastImpact.n.copy(contact.n);
+    body.lastImpact.p.copy(contact.p); body.lastImpact.cat = cat; body.lastImpact.t = body.simTime;
+  }
+  return cat;
+};
+Impacts.prototype.landing = function (body, downSpeed) {
+  var ic = C.impact, s = Math.max(0, downSpeed);
+  if (s < 3) return 0;
+  var sev = clamp01(s / Math.max(ic.severe, 1));
+  if (s > ic.moderate) {
+    var loss = 1 - clamp01((s - ic.moderate) / 40) * 0.18;   // horizontal mostly survives
+    body.vel.x *= loss; body.vel.z *= loss;
+  }
+  if (s > ic.severe && ic.lockModerate > body.lock) body.lock = ic.lockModerate;
+  if (body.simTime - this.lastT > 0.12) {
+    this.shake = Math.min(ic.maxShake, Math.max(this.shake, sev * 0.7));
+    this.lastT = body.simTime;
+  }
+  return sev;
+};
+
+/* ---------------------------- web targeting ----------------------------- */
+function newCandidate() { return { p: new V(), n: new V(), id: -1, score: -Infinity, dist: 0, direct: false }; }
+function Targeting(world) {
+  this.world = world; this.pool = [];
+  this.res = { found: false, best: null, count: 0, reason: 'none', all: [] };
+  this.sticky = { left: -1, right: -1 };
+  this.dir = new V(); this.tmp = new V(); this.origin = new V();
+  this.sample = new V(); this.right = new V(); this.up = new V();
+}
+Targeting.prototype.clearSticky = function (side) { this.sticky[side] = -1; };
+Targeting.prototype.slot = function (i) {
+  while (this.pool.length <= i) this.pool.push(newCandidate());
+  return this.pool[i];
+};
+Targeting.prototype.basis = function (fwd) {
+  var big = Math.abs(fwd.y) > 0.95;
+  this.tmp.set(big ? 1 : 0, big ? 0 : 1, 0);
+  this.right.cross(this.tmp, fwd).norm(1, 0, 0);
+  this.up.cross(fwd, this.right).norm(0, 1, 0);
+};
+/* Multi-stage query, not "first ray hit or fail": a single ray is brutal to
+   aim at 40 m/s. Direct ray, then a bounded deterministic cone of samples,
+   score everything, then line-of-sight the winner from the BODY. */
+Targeting.prototype.query = function (body, aimO, aimD, side, maxRange) {
+  var t = C.target, r = this.res;
+  maxRange = maxRange || t.maxRange;
+  r.all.length = 0; r.best = null; r.found = false; r.count = 0; r.reason = 'no-geometry';
+  body.tetherOrigin(this.origin);
+  var n = 0, i, k;
+
+  var direct = this.world.raycast(aimO, aimD, maxRange * 1.4, L_SOLID);
+  if (direct && this.fill(this.slot(n), direct, body, aimD, side, maxRange, true)) {
+    r.all.push(this.pool[n]); n++;
+  }
+  this.basis(aimD);
+  var samples = Math.min(t.coneSamples, t.maxCandidates - n), GA = 2.39996;
+  for (i = 0; i < samples && n < t.maxCandidates; i++) {
+    var f = (i + 0.5) / samples;
+    var cr = Math.sqrt(f) * t.cone, th = i * GA;
+    var sx = Math.sin(cr) * Math.cos(th), sy = Math.sin(cr) * Math.sin(th), sz = Math.cos(cr);
+    this.sample.set(
+      this.right.x * sx + this.up.x * sy + aimD.x * sz,
+      this.right.y * sx + this.up.y * sy + aimD.y * sz,
+      this.right.z * sx + this.up.z * sy + aimD.z * sz).norm(aimD.x, aimD.y, aimD.z);
+    var hit = this.world.raycast(aimO, this.sample, maxRange * 1.4, L_SOLID);
+    if (!hit) continue;
+    var dup = false;
+    for (k = 0; k < n; k++) if (r.all[k].id === hit.id) { dup = true; break; }
+    if (dup) continue;
+    if (this.fill(this.slot(n), hit, body, aimD, side, maxRange, false)) { r.all.push(this.pool[n]); n++; }
+  }
+  r.count = n;
+  if (n === 0) return r;
+
+  var best = null, bestScore = -Infinity;
+  for (i = 0; i < n; i++) {
+    var c = r.all[i];
+    if (c.score <= -Infinity || c.score <= bestScore) continue;
+    // LOS from the BODY, not the camera: an over-shoulder camera can see
+    // anchors the body cannot reach.
+    if (!this.world.los(this.origin, c.p, c.id)) { c.score = -Infinity; r.reason = 'occluded'; continue; }
+    bestScore = c.score; best = c;
+  }
+  if (!best) return r;
+
+  // Hysteresis: a new candidate must beat the held one by a margin to swap.
+  if (this.sticky[side] !== -1 && this.sticky[side] !== best.id) {
+    for (i = 0; i < n; i++) {
+      var o = r.all[i];
+      if (o.id === this.sticky[side] && o.score > -Infinity) {
+        if (best.score - o.score < t.hysteresis) { best = o; bestScore = o.score; }
+        break;
+      }
+    }
+  }
+  this.sticky[side] = best.id;
+  r.best = best; r.found = true; r.reason = 'none';
+  return r;
+};
+Targeting.prototype.fill = function (slot, hit, body, aimD, side, maxRange, direct) {
+  var t = C.target;
+  slot.p.copy(hit.p); slot.n.copy(hit.n); slot.id = hit.id; slot.direct = direct; slot.score = -Infinity;
+  this.tmp.subVectors(slot.p, this.origin);
+  var d = this.tmp.length(); slot.dist = d;
+  if (d > maxRange || d < t.minRange || !(hit.layer & L_ANCHOR)) return false;
+  this.dir.copy(this.tmp).norm(0, 1, 0);
+  var aim = this.dir.dot(aimD);
+  if (aim < -0.2) return false;
+
+  var score = t.wAim * Math.pow(clamp01((aim + 1) * 0.5), 2);
+  score += t.wScreen * clamp01(aim);
+  if (direct) score += t.directBonus;
+  var above = slot.p.y - body.pos.y;
+  score += t.wHeight * clamp01(above / Math.max(t.preferredHeight, 0.1));
+  this.tmp.cross(UP, aimD).norm(1, 0, 0);
+  score += t.wSide * clamp01(this.dir.dot(this.tmp) * (side === 'right' ? 1 : -1) + 0.5);
+  if (body.speed > 4) {
+    this.tmp.copy(body.vel).norm(0, 0, 1);
+    var ahead = this.dir.dot(this.tmp);
+    score += t.wSwing * clamp01(ahead);
+    if (ahead < -0.5) score -= t.pBehind * clamp01(-ahead);   // behind you = a yank, not an arc
+  }
+  score -= t.pDistance * (d / Math.max(maxRange, 1));
+  if (hit.n.y > t.groundDot || (hit.layer & L_GROUND)) score -= t.pGround;
+  if (above < -2) score -= t.pGround * 0.5 * clamp01(-above / 20);
+  slot.score = score;
+  return true;
+};
+
+/* ---------------------------- tether ------------------------------------ */
+function Tether(side) {
+  this.side = side; this.attached = false; this.state = 'detached';
+  this.anchor = { p: new V(), n: new V(0, 1, 0), id: -1, valid: false };
+  this.length = 0; this.dist = 0; this.rDir = new V(0, 1, 0);
+  this.vRadial = 0; this.vTangential = 0; this.ext = 0;
+  this.impulse = 0; this.tension = 0;
+  this.attachTime = -Infinity; this.releaseTime = -Infinity; this.releaseDelta = 0;
+  this.visual = 0;
+  this.origin = new V(); this.rel = new V(); this.tmp = new V(); this.before = new V();
+}
+Tether.prototype.attach = function (cand, body) {
+  var t = C.tether;
+  this.anchor.p.copy(cand.p); this.anchor.n.copy(cand.n); this.anchor.id = cand.id; this.anchor.valid = true;
+  body.tetherOrigin(this.origin);
+  var d = this.origin.distanceTo(this.anchor.p);
+  // Length = actual distance + slack, so the rope starts SLACK. No snap.
+  this.length = clamp(d + t.attachSlack, t.minLength, t.maxLength);
+  this.attached = true; this.state = 'slack'; this.attachTime = body.simTime;
+  this.visual = 0; this.impulse = 0; this.tension = 0;
+  // Velocity deliberately untouched. No canned forward boost.
+};
+// Delete the constraint and do nothing else. Delta is exactly zero.
+Tether.prototype.release = function (body) {
+  if (!this.attached) return;
+  this.before.copy(body.vel);
+  this.attached = false; this.state = 'detached'; this.anchor.valid = false;
+  this.releaseTime = body.simTime; this.impulse = 0; this.tension = 0; this.ext = 0;
+  this.releaseDelta = body.vel.distanceTo(this.before);
+};
+Tether.prototype.updateGeometry = function (body) {
+  if (!this.attached) { this.state = 'detached'; this.dist = 0; this.ext = 0;
+    this.vRadial = 0; this.vTangential = 0; return; }
+  body.tetherOrigin(this.origin);
+  this.rel.subVectors(this.origin, this.anchor.p);
+  this.dist = this.rel.length();
+  if (this.dist < EPS) {
+    this.rDir.set(0, 1, 0); this.vRadial = body.vel.y;
+    this.vTangential = body.vel.hLength(); this.ext = -this.length; this.state = 'slack'; return;
+  }
+  this.rDir.copy(this.rel).scale(1 / this.dist);
+  this.vRadial = body.vel.dot(this.rDir);
+  this.tmp.copy(body.vel).addScaled(this.rDir, -this.vRadial);
+  this.vTangential = this.tmp.length();
+  this.ext = this.dist - this.length;
+  var h = C.tether.slackHyst;
+  this.state = this.ext > 0 ? 'taut' : (this.ext > -h ? 'engaging' : 'slack');
+};
+/* The constraint. Unilateral: nothing while slack, cancels outward radial
+   velocity at the limit, never pushes. Every impulse is along rDir, so
+   tangential velocity is untouched by construction. */
+Tether.prototype.solve = function (body, dt, iterScale) {
+  if (!this.attached) return;
+  var t = C.tether;
+  this.updateGeometry(body);
+  if (this.ext <= 0) { this.impulse = 0; this.tension = 0; return; }
+
+  var excess = Math.max(this.ext - t.allowedStretch, 0);
+  var bias = dt > EPS ? clamp(t.bias * excess / dt, 0, t.maxBiasSpeed) : 0;
+  var need = Math.max(this.vRadial + bias, 0);
+  if (need <= 0) { this.impulse = 0; this.tension = 0; return; }
+
+  // Extra compliance briefly after attach so grabbing at 60 m/s pulls firmly
+  // rather than spiking.
+  var el = t.elasticity, since = body.simTime - this.attachTime;
+  if (since < t.attachRamp && t.attachRamp > EPS) {
+    el = el + (1 - el) * (1 - clamp(since / t.attachRamp, 0, 1)) * 0.85;
+  }
+  var stiffness = 1 / (1 + Math.max(0, el) * 6);
+  var dv = need * stiffness * (iterScale === undefined ? 1 : iterScale);
+  var imp = C.body.mass * dv;
+  if (imp > t.maxImpulse) { imp = t.maxImpulse; dv = imp / C.body.mass; }
+
+  body.vel.addScaled(this.rDir, -dv);
+  this.impulse = imp;
+  this.tension = dt > EPS ? imp / dt : 0;
+};
+// Change L smoothly and let the CONSTRAINT pull. Never translate the player.
+Tether.prototype.reel = function (dir, dt, body) {
+  if (!this.attached || dir === 0) return;
+  var t = C.tether;
+  var rate = dir > 0 ? t.reelIn : t.reelOut;
+  if (dir > 0 && this.tension > t.reelTensionCap) rate /= this.tension / Math.max(t.reelTensionCap, 1);
+  var next = this.length + (dir > 0 ? -rate * dt : rate * dt);
+  var minSafe = Math.max(t.minLength, C.body.radius * 2.5);
+  next = clamp(next, minSafe, t.maxLength);
+  if (isFinite(next) && next > 0) this.length = next;
+  this.updateGeometry(body);
+};
+Tether.prototype.updateVisual = function (dt) {
+  this.visual = this.attached ? Math.min(1, this.visual + dt * 14) : Math.max(0, this.visual - dt * 10);
+};
+Object.defineProperty(Tether.prototype, 'loaded', {
+  get: function () { return this.attached && (this.state === 'taut' || this.state === 'engaging'); } });
+
+/* ---------------------------- swing assist ------------------------------ */
+function Assist() {
+  this.c = { tangential: 0, pump: 0, bottom: 0, steering: 0, antiStall: 0,
+             stepEnergy: 0, secEnergy: 0, limited: false, stepLimited: false };
+  this.energy = 0; this.timer = 0;
+  this.des = new V(); this.agg = new V(); this.tan = new V();
+  this.arc = new V(); this.lat = new V(); this.acc = new V(); this.tmp = new V();
+}
+Assist.prototype.reset = function () { this.energy = 0; this.timer = 0; };
+Assist.prototype.apply = function (body, tethers, input, yaw, dt) {
+  var a = C.assist, c = this.c;
+  this.timer += dt; if (this.timer >= 1) { this.timer -= 1; this.energy = 0; }
+  c.tangential = c.pump = c.bottom = c.steering = c.antiStall = 0;
+  c.stepEnergy = 0; c.limited = false; c.stepLimited = false; c.secEnergy = this.energy;
+
+  // PURE PHYSICS: exactly zero, not "a bit less".
+  if (a.purePhysics || a.global <= 0) return;
+
+  var loaded = 0; this.agg.setScalar(0);
+  for (var i = 0; i < tethers.length; i++) {
+    if (!tethers[i].loaded) continue;
+    this.agg.add(tethers[i].rDir); loaded++;
+  }
+  if (loaded === 0) return;
+  this.agg.norm(0, 1, 0);
+  var dual = loaded > 1 ? 0.6 : 1;   // one shared budget across both webs
+
+  var mx = input.mx(), my = input.my(), has = mx !== 0 || my !== 0;
+  var s = Math.sin(yaw), cs = Math.cos(yaw);
+  this.des.set(cs * mx + -s * my, 0, -s * mx + -cs * my);
+  if (has) this.des.norm(-s, 0, -cs);
+
+  var speed = body.speed;
+  var fade = 1 - smoothstep(a.fadeStart, a.fadeEnd, speed);
+  var g = a.global * dual, ctrl = body.lock > 0 ? 0.25 : 1;
+  this.acc.setScalar(0);
+
+  // Tangential input: project into the plane perpendicular to the rope.
+  if (has) {
+    this.tan.copy(this.des).projectOnPlane(this.agg);
+    var tl = this.tan.length();
+    if (tl > EPS) {
+      this.tan.scale(1 / tl);
+      var acc = a.tangential * fade * g * ctrl;
+      this.acc.addScaled(this.tan, acc); c.tangential = acc;
+    }
+  }
+  this.arc.copy(body.vel).projectOnPlane(this.agg);
+  var arcSpeed = this.arc.length(), hasArc = arcSpeed > 0.5;
+  if (hasArc) this.arc.scale(1 / arcSpeed);
+  // rDir points anchor->player, so hanging below the anchor means it points down.
+  var bottom = clamp01(-this.agg.y);
+
+  if (has && hasArc) {
+    var agree = this.tan.dot(this.arc);
+    if (agree > 0) { var pa = a.pump * agree * bottom * fade * g * ctrl;
+      this.acc.addScaled(this.arc, pa); c.pump = pa; }
+  }
+  if (bottom >= a.bottomZone && hasArc && has) {
+    var zone = clamp01((bottom - a.bottomZone) / Math.max(1 - a.bottomZone, 0.01));
+    var ba = a.bottomBoost * zone * fade * g * ctrl;
+    this.acc.addScaled(this.arc, ba); c.bottom = ba;
+  }
+  if (mx !== 0 && hasArc) {
+    this.lat.cross(this.agg, this.arc).norm(1, 0, 0);
+    var auth = 1 - smoothstep(12, a.fadeEnd, speed) * 0.7;
+    var sa = a.steering * mx * auth * g * ctrl;
+    this.acc.addScaled(this.lat, sa); c.steering = Math.abs(sa);
+  }
+  // Anti-stall only when genuinely stuck AND asking to move — hanging still
+  // with no input stays possible.
+  if (speed < a.antiStallSpeed && has) {
+    var depth = 1 - clamp01(speed / Math.max(a.antiStallSpeed, 0.1));
+    if (this.tan.lengthSq() < EPS) {
+      this.tan.copy(this.des).projectOnPlane(this.agg);
+      var l2 = this.tan.length(); if (l2 > EPS) this.tan.scale(1 / l2);
+    }
+    if (this.tan.lengthSq() > EPS) {
+      var aa = a.antiStall * depth * g * ctrl;
+      this.acc.addScaled(this.tan, aa); c.antiStall = aa;
+    }
+  }
+
+  this.tmp.copy(this.acc).scale(dt);
+  var dvLen = this.tmp.length();
+  if (dvLen < EPS) return;
+  if (dvLen > a.maxDeltaV) { this.tmp.scale(a.maxDeltaV / dvLen); c.stepLimited = true; }
+
+  // dKE ~= m * (v . dv). Only positive energy counts against the budget.
+  var predicted = C.body.mass * body.vel.dot(this.tmp);
+  if (predicted > 0) {
+    var remain = a.maxEnergyPerSecond - this.energy;
+    if (remain <= 0) { c.limited = true; return; }
+    if (predicted > remain) { this.tmp.scale(remain / predicted); predicted = remain; c.limited = true; }
+    this.energy += predicted; c.secEnergy = this.energy;
+  }
+  body.vel.add(this.tmp);
+  c.stepEnergy = predicted;
+  if (!body.vel.isFinite()) body.vel.sub(this.tmp);
+};
+
+/* ---------------------------- wall traversal ----------------------------
+   Probe a bounded set of horizontal casts, then run / climb / slide / jump.
+
+   The rule that matters (§20): entering a wall run PROJECTS your existing
+   velocity onto the wall plane. It never assigns a canned wall-run speed. Come
+   in fast off a swing release and you keep that speed along the wall.
+   ------------------------------------------------------------------------ */
+function Wall(world) {
+  this.world = world;
+  this.has = false; this.n = new V(); this.p = new V(); this.dist = 0; this.id = -1;
+  this.mode = 'none';           // none | run | climb | slide
+  this.runTime = 0; this.lockId = -1; this.lockTime = 0;
+  this.tangent = new V();       // along-wall run direction
+  this.dir = new V(); this.tmp = new V(); this.flat = new V(); this.smoothN = new V();
+  this.hitP = new V();          // preallocated: probe runs every fixed step
+  this.hasSmooth = false;
+}
+Wall.prototype.reset = function () {
+  this.has = false; this.mode = 'none'; this.runTime = 0;
+  this.lockId = -1; this.lockTime = 0; this.hasSmooth = false;
+};
+/* A small fixed fan of casts — never hundreds of rays (§29). Directions are
+   derived from motion and facing so the probe follows intent. */
+Wall.prototype.probe = function (body, yaw, dt) {
+  var w = C.wall;
+  if (this.lockTime > 0) this.lockTime = Math.max(0, this.lockTime - dt);
+
+  this.has = false;
+  var best = -1, bestDist = Infinity;
+  var reach = body.radius + w.probeDist;
+
+  this.flat.set(body.vel.x, 0, body.vel.z);
+  var hasVel = this.flat.length() > 1.5;
+  if (hasVel) this.flat.norm(0, 0, 1); else this.flat.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+
+  var angles = [0, 0.55, -0.55, 1.15, -1.15, 1.9, -1.9, Math.PI];
+  var bn = this.tmp, bp = this.hitP;
+  for (var i = 0; i < angles.length; i++) {
+    var a = angles[i], ca = Math.cos(a), sa = Math.sin(a);
+    this.dir.set(this.flat.x * ca - this.flat.z * sa, 0, this.flat.x * sa + this.flat.z * ca);
+    var hit = this.world.raycast(body.pos, this.dir, reach, L_SOLID);
+    if (!hit) continue;
+    // Reject floors and ceilings — only near-vertical faces are walls.
+    if (Math.abs(hit.n.y) > w.minNormalY) continue;
+    if (hit.d < bestDist) { bestDist = hit.d; best = i; bn.copy(hit.n); bp.copy(hit.p); this.id = hit.id; }
+  }
+  if (best < 0) { this.hasSmooth = false; body.caps.hasWall = false; return; }
+
+  this.has = true; this.dist = bestDist; this.p.copy(bp);
+  // Smooth the normal across small coplanar seams so the probe does not
+  // chatter between adjacent boxes, but keep real corners sharp.
+  if (this.hasSmooth && this.smoothN.dot(bn) > 0.86) {
+    this.smoothN.x += (bn.x - this.smoothN.x) * 0.35;
+    this.smoothN.y += (bn.y - this.smoothN.y) * 0.35;
+    this.smoothN.z += (bn.z - this.smoothN.z) * 0.35;
+    this.smoothN.norm(bn.x, bn.y, bn.z);
+  } else { this.smoothN.copy(bn); this.hasSmooth = true; }
+  this.n.copy(this.smoothN);
+  this.n.y = 0; this.n.norm(bn.x, 0, bn.z);
+  body.caps.hasWall = true;
+};
+Wall.prototype.canStart = function (body) {
+  var w = C.wall;
+  if (!this.has || body.grounded) return false;
+  if (this.lockTime > 0 && this.lockId === this.id) return false;
+  this.tmp.copy(body.vel).projectOnPlane(this.n);
+  if (this.tmp.length() < w.minRunSpeed) return false;
+  // Not an almost head-on crash, and not already moving away.
+  this.dir.copy(body.vel).norm(0, 0, 1);
+  var approach = this.dir.dot(this.n);
+  if (approach < w.maxApproachDot) return false;   // slammed straight into it
+  if (approach > 0.35) return false;               // travelling away from it
+  return true;
+};
+Wall.prototype.start = function (body) {
+  this.mode = 'run'; this.runTime = 0;
+  // Project velocity onto the wall plane. Remove ONLY the penetrating part.
+  var into = body.vel.dot(this.n);
+  if (into < 0) body.vel.addScaled(this.n, -into);
+};
+Wall.prototype.stop = function (body) {
+  this.mode = 'none'; this.runTime = 0;
+  body.caps.wallRun = false; body.caps.wallClimb = false; body.caps.wallSlide = false;
+};
+Wall.prototype.update = function (body, input, yaw, dt) {
+  var w = C.wall;
+  if (!this.has) { this.stop(body); return false; }
+
+  this.tangent.copy(body.vel).projectOnPlane(this.n);
+  var tanSpeed = this.tangent.length();
+  if (tanSpeed > EPS) this.tangent.scale(1 / tanSpeed);
+
+  var mx = input.mx(), my = input.my();
+  var s = Math.sin(yaw), c = Math.cos(yaw);
+  var wishX = c * mx + -s * my, wishZ = -s * mx + -c * my;
+  this.dir.set(wishX, 0, wishZ);
+  var hasInput = this.dir.length() > 0.01;
+  if (hasInput) this.dir.norm(0, 0, 1);
+
+  this.runTime += dt;
+
+  // Mode selection: fast along the wall = run, slow with up intent = climb,
+  // otherwise slide.
+  if (tanSpeed >= w.minRunSpeed * 0.55 && this.runTime < w.maxRunTime) this.mode = 'run';
+  else if (hasInput && my > 0) this.mode = 'climb';
+  else this.mode = 'slide';
+
+  // Keep the capsule against the wall with a bounded force, and never let the
+  // penetrating component build up.
+  var into = body.vel.dot(this.n);
+  if (into < 0) body.vel.addScaled(this.n, -into);
+  body.vel.addScaled(this.n, -Math.min(w.adhesion * dt, 4));
+
+  if (this.mode === 'run') {
+    body.vel.y -= C.sim.gravity * w.runGravity * dt;      // partial gravity, not flight
+    if (hasInput) {
+      // Motor only along the wall plane, and bounded.
+      this.tmp.copy(this.dir).projectOnPlane(this.n);
+      var l = this.tmp.length();
+      if (l > EPS) { this.tmp.scale(1 / l); body.vel.addScaled(this.tmp, w.runMotor * dt); }
+    }
+    // Bleed speed so a run ends naturally instead of gluing forever.
+    var f = Math.max(0, 1 - w.runDrag * dt);
+    this.tmp.copy(body.vel).projectOnPlane(this.n);
+    body.vel.addScaled(this.tmp, f - 1);
+    body.caps.wallRun = true; body.caps.wallClimb = false; body.caps.wallSlide = false;
+  } else if (this.mode === 'climb') {
+    body.vel.y -= C.sim.gravity * 0.08 * dt;
+    var up = clamp(my, -1, 1) * w.climbSpeed;
+    body.vel.y += (up - body.vel.y) * clamp(w.climbAccel * dt / Math.max(w.climbSpeed, 1), 0, 1);
+    // Sideways along the wall.
+    this.tmp.cross(this.n, UP).norm(1, 0, 0);
+    body.vel.addScaled(this.tmp, mx * w.climbAccel * 0.35 * dt);
+    body.caps.wallClimb = true; body.caps.wallRun = false; body.caps.wallSlide = false;
+  } else {
+    body.vel.y -= C.sim.gravity * 0.55 * dt;
+    if (body.vel.y < -w.slideTerminal) body.vel.y += Math.min(-w.slideTerminal - body.vel.y, 40 * dt);
+    body.caps.wallSlide = true; body.caps.wallRun = false; body.caps.wallClimb = false;
+  }
+  return true;
+};
+// Composed from existing motion. Never a canned vector (§20).
+Wall.prototype.jump = function (body) {
+  var w = C.wall;
+  var into = body.vel.dot(this.n);
+  if (into < 0) body.vel.addScaled(this.n, -into);
+  this.tmp.copy(body.vel).projectOnPlane(this.n);
+  body.vel.addScaled(this.tmp, w.jumpTangent - 1);   // scale tangential by jumpTangent
+  body.vel.addScaled(this.n, w.jumpOut);
+  body.vel.y += w.jumpUp;
+  this.lockId = this.id; this.lockTime = w.reattachDelay;   // clear the surface first
+  this.stop(body);
+};
+
+/* ---------------------------- web zip -----------------------------------
+   A target pull, not a renamed swing and never a teleport. Accelerates toward
+   the anchor while preserving a configurable share of lateral momentum, and
+   sweeps the path so it cannot tunnel.
+   ------------------------------------------------------------------------ */
+function Zip(world, targeting) {
+  this.world = world; this.targeting = targeting;
+  this.active = false; this.anchor = new V(); this.time = 0;
+  this.dir = new V(); this.lat = new V(); this.tmp = new V();
+}
+Zip.prototype.reset = function (body) {
+  this.active = false; this.time = 0;
+  if (body) body.caps.zipping = false;
+};
+Zip.prototype.tryStart = function (body, aimO, aimD) {
+  var z = C.zip;
+  // Borrow the shared targeting object, then put the left web's indicator
+  // hysteresis back exactly as we found it.
+  var savedSticky = this.targeting.sticky.left;
+  var r = this.targeting.query(body, aimO, aimD, 'left', z.range);
+  this.targeting.sticky.left = savedSticky;
+  if (!r.found || !r.best) return false;
+  // Refuse a path already blocked by nearer geometry.
+  if (!this.world.los(body.pos, r.best.p, r.best.id, 1.0)) return false;
+  this.anchor.copy(r.best.p);
+  this.active = true; this.time = 0;
+  body.caps.zipping = true;
+  return true;
+};
+Zip.prototype.update = function (body, dt) {
+  var z = C.zip;
+  this.time += dt;
+  this.dir.subVectors(this.anchor, body.pos);
+  var dist = this.dir.length();
+  if (dist < z.arriveRadius || this.time > z.timeout) { this.reset(body); return false; }
+  this.dir.scale(1 / dist);
+
+  // Split velocity into "along the line" and "everything else". Only the along
+  // component is driven; the rest is preserved, not deleted.
+  var along = body.vel.dot(this.dir);
+  this.lat.copy(body.vel).addScaled(this.dir, -along);
+  var want = Math.min(z.targetSpeed, dist * 3.2 + 8);
+  var newAlong = along + clamp(want - along, -z.accel * dt, z.accel * dt);
+
+  body.vel.copy(this.lat).scale(z.lateralKeep + (1 - z.lateralKeep) * 0.985);
+  body.vel.addScaled(this.dir, newAlong);
+  body.vel.y -= C.sim.gravity * z.gravityScale * dt;
+
+  // Near arrival, damp only the dangerous closing component.
+  if (dist < z.arriveRadius * 2.2) {
+    var closing = body.vel.dot(this.dir);
+    if (closing > 0) body.vel.addScaled(this.dir, -closing * z.arriveDamp * dt * 6);
+  }
+  return true;
+};
+
+/* ---------------------------- point launch ------------------------------
+   Latch a nearby surface, compress, charge, then add a bounded impulse to your
+   existing momentum. The chain it exists for:
+       roof point launch -> airborne control -> web attach -> full swing
+   ------------------------------------------------------------------------ */
+function Launch(world) {
+  this.world = world;
+  this.active = false; this.charge = 0; this.time = 0;
+  this.point = new V(); this.n = new V(0, 1, 0);
+  this.dir = new V(); this.tmp = new V();
+}
+Launch.prototype.reset = function (body) {
+  this.active = false; this.charge = 0; this.time = 0;
+  if (body) body.caps.launching = false;
+};
+Launch.prototype.tryStart = function (body, yaw) {
+  var lc = C.launch;
+  // Look around the body for anything anchorable within a short range.
+  var dirs = [[0, -1, 0], [0, 1, 0]];
+  var s = Math.sin(yaw), c = Math.cos(yaw);
+  dirs.push([-s, 0, -c]); dirs.push([s, 0, c]); dirs.push([c, 0, -s]); dirs.push([-c, 0, s]);
+  dirs.push([-s * 0.7, 0.7, -c * 0.7]);
+  var bestD = Infinity, found = false;
+  for (var i = 0; i < dirs.length; i++) {
+    this.dir.set(dirs[i][0], dirs[i][1], dirs[i][2]).norm(0, 1, 0);
+    var hit = this.world.raycast(body.pos, this.dir, lc.range, L_SOLID);
+    if (!hit || !(hit.layer & L_ANCHOR)) continue;
+    if (hit.d < bestD) { bestD = hit.d; this.point.copy(hit.p); this.n.copy(hit.n); found = true; }
+  }
+  if (!found) return false;
+  this.active = true; this.charge = 0; this.time = 0;
+  body.caps.launching = true;
+  return true;
+};
+Launch.prototype.update = function (body, dt) {
+  var lc = C.launch;
+  this.time += dt;
+  if (this.time > lc.timeout) { this.reset(body); return false; }
+  this.charge = clamp01(this.charge + dt / Math.max(lc.maxCharge, 0.01));
+
+  // Settle toward a safe staging offset with a bounded pull — never through
+  // geometry, and never by setting position.
+  this.tmp.copy(this.point).addScaled(this.n, lc.stageOffset + body.radius);
+  this.dir.subVectors(this.tmp, body.pos);
+  var d = this.dir.length();
+  if (d > 0.05) {
+    this.dir.scale(1 / d);
+    var want = Math.min(lc.stageSpeed, d * 5);
+    var along = body.vel.dot(this.dir);
+    body.vel.addScaled(this.dir, clamp(want - along, -60 * dt, 60 * dt));
+  }
+  // Heavily damp while staging so the hero visibly compresses and holds.
+  var f = Math.max(0, 1 - 6 * dt);
+  body.vel.x *= f; body.vel.z *= f;
+  body.vel.y -= C.sim.gravity * 0.15 * dt;
+  body.vel.y *= f;
+  return true;
+};
+Launch.prototype.release = function (body, yaw, pitch) {
+  var lc = C.launch;
+  if (!this.active) return;
+  var t = clamp01((this.charge * lc.maxCharge - lc.minCharge) /
+                  Math.max(lc.maxCharge - lc.minCharge, 0.01));
+  var power = lc.minSpeed + (lc.maxSpeed - lc.minSpeed) * t;
+
+  // Direction: outward from the surface + camera intent + up. Each bounded.
+  var cp = Math.cos(pitch);
+  this.dir.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp).norm(0, 1, 0);
+  // Never fire into the surface we are standing on.
+  var into = this.dir.dot(this.n);
+  if (into < 0) this.dir.addScaled(this.n, -into);
+  this.tmp.copy(this.dir).scale(1 - lc.outBias)
+    .addScaled(this.n, lc.outBias);
+  this.tmp.y += lc.upBias;
+  this.tmp.norm(0, 1, 0);
+
+  // Keep a share of compatible existing momentum; strip anything penetrating.
+  var pen = body.vel.dot(this.n);
+  if (pen < 0) body.vel.addScaled(this.n, -pen);
+  body.vel.scale(lc.carry);
+  body.vel.addScaled(this.tmp, power);
+
+  this.reset(body);
+};
+
+/* ---------------------------- web system -------------------------------- */
+function copyCand(c) {
+  return { p: c.p.clone(), n: c.n.clone(), id: c.id, score: c.score, dist: c.dist, direct: c.direct };
+}
+function Webs(world) {
+  this.left = new Tether('left'); this.right = new Tether('right');
+  this.list = [this.left, this.right];
+  this.targeting = new Targeting(world); this.assist = new Assist();
+  this.target = { left: null, right: null };
+  this.flip = false; this.world = world;
+}
+Webs.prototype.reset = function (body) {
+  this.left.release(body); this.right.release(body); this.assist.reset();
+  this.targeting.clearSticky('left'); this.targeting.clearSticky('right');
+  this.target.left = null; this.target.right = null;
+};
+Webs.prototype.updateTargeting = function (body, side, aimO, aimD) {
+  var t = side === 'left' ? this.left : this.right;
+  if (t.attached) { this.target[side] = null; return; }   // never retarget an attached web
+  var r = this.targeting.query(body, aimO, aimD, side);
+  // DEEP copy: the pool is overwritten by the very next query, and we run one
+  // per side per frame.
+  var all = [];
+  for (var i = 0; i < r.all.length; i++) all.push(copyCand(r.all[i]));
+  this.target[side] = { found: r.found, best: r.best ? copyCand(r.best) : null,
+                        count: r.count, reason: r.reason, all: all };
+};
+Webs.prototype.processInput = function (body, input) {
+  // Releases first, unconditionally — a web must always be droppable.
+  if (input.released('webL') && this.left.attached) { this.left.release(body); this.targeting.clearSticky('left'); }
+  if (input.released('webR') && this.right.attached) { this.right.release(body); this.targeting.clearSticky('right'); }
+  if (!input.held('webL') && this.left.attached) this.left.release(body);
+  if (!input.held('webR') && this.right.attached) this.right.release(body);
+
+  if (input.pressed('webL') && !this.left.attached) {
+    var tl = this.target.left; if (tl && tl.found && tl.best) this.left.attach(tl.best, body);
+  }
+  if (input.pressed('webR') && !this.right.attached) {
+    var tr = this.target.right; if (tr && tr.found && tr.best) this.right.attach(tr.best, body);
+  }
+  for (var i = 0; i < this.list.length; i++) {
+    var t = this.list[i];
+    // Negative ids are synthetic scenario anchors; they bypass the check.
+    if (t.attached && t.anchor.id >= 0 && !this.world.byId[t.anchor.id]) t.release(body);
+  }
+  body.caps.webL = this.left.attached; body.caps.webR = this.right.attached;
+};
+Webs.prototype.processReel = function (body, input, dt) {
+  var d = (input.held('reelIn') ? 1 : 0) - (input.held('reelOut') ? 1 : 0);
+  if (d === 0) return;
+  for (var i = 0; i < this.list.length; i++) if (this.list[i].attached) this.list[i].reel(d, dt, body);
+};
+Webs.prototype.solve = function (body, dt) {
+  var it = Math.max(1, Math.floor(C.sim.solverIterations));
+  var both = this.left.attached && this.right.attached;
+  var scale = both ? 0.65 : 1;
+  for (var i = 0; i < it; i++) {
+    // Alternate order so neither side is permanently favoured.
+    if (this.flip) { this.right.solve(body, dt, scale); this.left.solve(body, dt, scale); }
+    else { this.left.solve(body, dt, scale); this.right.solve(body, dt, scale); }
+  }
+  this.flip = !this.flip;
+  this.left.updateGeometry(body); this.right.updateGeometry(body);
+};
+Object.defineProperty(Webs.prototype, 'anyLoaded', {
+  get: function () { return this.left.loaded || this.right.loaded; } });
+Object.defineProperty(Webs.prototype, 'count', {
+  get: function () { return (this.left.attached ? 1 : 0) + (this.right.attached ? 1 : 0); } });
+
+/* ---------------------------- controller -------------------------------- */
+function Controller(world, body) {
+  this.world = world; this.body = body;
+  this.ground = new GroundMotor(); this.air = new AirMotor();
+  this.webs = new Webs(world); this.impacts = new Impacts();
+  this.wall = new Wall(world);
+  this.zip = new Zip(world, this.webs.targeting);
+  this.launch = new Launch(world);
+  this.landing = 0; this.lastCat = 'none'; this.yaw = 0; this.pitch = 0;
+  this.aimO = new V(); this.aimD = new V(0, 0, -1);
+  this.delta = new V(); this.preVel = new V();
+  this.onEvent = null;   // (kind, x, y, z, strength) -> effects hook
+}
+Controller.prototype.reset = function () {
+  this.ground.reset(); this.air.reset(); this.impacts.reset();
+  this.webs.reset(this.body); this.wall.reset();
+  this.zip.reset(this.body); this.launch.reset(this.body);
+  this.landing = 0; this.lastCat = 'none';
+};
+/* Per-step order: input -> probes -> intent -> motors -> gravity -> assist
+   -> constraints -> swept collision -> impacts -> validate -> telemetry */
+Controller.prototype.step = function (input, dt) {
+  var body = this.body;
+  input.beginStep();
+  body.beginStep();
+  var wasGrounded = body.grounded;
+  body.updateGrounded(dt);
+  var descent = -Math.min(0, body.vel.y);
+
+  this.wall.probe(body, this.yaw, dt);
+  this.webs.processInput(body, input);
+  this.webs.processReel(body, input, dt);
+
+  if (input.pressed('reset')) {
+    body.recover(); this.reset(); return;
+  }
+  var tethered = this.webs.anyLoaded;
+
+  /* ---- discrete intents, highest priority first (§8) ----
+     Attaching a rope always wins: it must be available from any state. */
+  if (tethered || body.grounded) { if (this.wall.mode !== 'none') this.wall.stop(body); }
+  if (tethered) { this.zip.reset(body); this.launch.reset(body); }
+
+  if (input.pressed('zip') && !this.zip.active && !this.launch.active) {
+    if (this.zip.tryStart(body, this.aimO, this.aimD) && this.onEvent) {
+      this.onEvent('zip', this.zip.anchor.x, this.zip.anchor.y, this.zip.anchor.z, 1);
+    }
+  }
+  if (this.zip.active && (input.released('zip') || input.pressed('jump'))) this.zip.reset(body);
+
+  if (input.pressed('launch') && !this.launch.active && !this.zip.active && !tethered) {
+    this.launch.tryStart(body, this.yaw);
+  }
+  if (this.launch.active && input.released('launch')) {
+    var lp = this.launch.point;
+    if (this.onEvent) this.onEvent('launch', lp.x, lp.y, lp.z, this.launch.charge);
+    this.launch.release(body, this.yaw, this.pitch);
+  }
+
+  /* ---- exactly one system owns motion this step ---- */
+  if (this.zip.active) {
+    this.air.updateDive(body, input, dt, false);
+    this.zip.update(body, dt);
+  } else if (this.launch.active) {
+    this.air.updateDive(body, input, dt, false);
+    this.launch.update(body, dt);
+  } else if (this.wall.mode !== 'none') {
+    if (input.pressed('jump')) {
+      this.wall.jump(body);
+      if (this.onEvent) this.onEvent('walljump', body.pos.x, body.pos.y, body.pos.z, 1);
+      this.air.updateDive(body, input, dt, true);
+      this.air.gravityDrag(body, dt);
+    } else if (!this.wall.update(body, input, this.yaw, dt)) {
+      this.air.update(body, input, this.yaw, dt, true);
+    }
+  } else if (body.grounded && !tethered) {
+    this.ground.update(body, input, this.yaw, dt);
+    this.air.updateDive(body, input, dt, false);
+    body.vel.y -= C.sim.gravity * dt;
+  } else if (tethered) {
+    // While a rope carries load, steering belongs to the assist. Adding air
+    // control too would double-count input and quietly become thrust.
+    this.air.updateDive(body, input, dt, true);
+    this.air.gravityDrag(body, dt);
+    if (input.pressed('jump') && body.grounded) this.ground.jump(body);
+  } else if (this.wall.canStart(body)) {
+    // A glancing high-speed contact becomes a wall run rather than a crash.
+    this.wall.start(body);
+    if (this.onEvent) this.onEvent('wallrun', body.pos.x, body.pos.y, body.pos.z, 1);
+    this.wall.update(body, input, this.yaw, dt);
+  } else {
+    this.air.update(body, input, this.yaw, dt, true);
+    this.ground.update(body, input, this.yaw, dt);
+  }
+
+  if (tethered) this.webs.assist.apply(body, this.webs.list, input, this.yaw, dt);
+  this.webs.solve(body, dt);
+
+  this.preVel.copy(body.vel);
+  this.delta.copy(body.vel).scale(dt);
+  var move = this.world.moveCapsule(body.pos, this.delta, body.vel,
+    body.radius, body.half, C.body.skin, C.body.maxAdvance);
+
+  this.lastCat = this.impacts.resolve(body, move, this.preVel);
+  if (move.embedded && move.maxDepth > C.impact.stuckDepth) {
+    if (!this.world.depenetrate(body.pos, body.radius, body.half, C.body.skin)) body.recover();
+  }
+  body.updateGrounded(0);   // 0: timers already advanced this step
+  if (!wasGrounded && body.grounded) {
+    this.landing = this.impacts.landing(body, descent);
+    if (this.landing > 0.12 && this.onEvent) {
+      this.onEvent('land', body.pos.x, body.pos.y - C.body.height * 0.5, body.pos.z, this.landing);
+    }
+  } else if (this.landing > 0) this.landing = Math.max(0, this.landing - dt * 3);
+
+  // Only on the step the impact was actually registered — otherwise this
+  // spawns a puff every step for as long as the capsule stays in contact.
+  if (this.lastCat !== 'none' && this.lastCat !== 'minor' && this.onEvent &&
+      body.simTime - body.lastImpact.t < dt * 1.5) {
+    var ip = body.lastImpact.p;
+    this.onEvent('impact', ip.x, ip.y, ip.z, clamp01(body.lastImpact.closing / 40));
+  }
+
+  body.validate();
+  body.postStep(dt);
+  body.recordSafe();
+
+  var caps = body.caps;
+  body.presentation = body.lock > 0 ? 'recovery'
+    : caps.zipping ? 'zipping'
+    : caps.launching ? 'launching'
+    : caps.wallRun ? 'wallRun'
+    : caps.wallClimb ? 'wallClimb'
+    : caps.wallSlide ? 'wallSlide'
+    : this.webs.count >= 2 ? 'dualSwinging'
+    : this.webs.count === 1 ? 'swinging'
+    : caps.diving ? 'diving'
+    : this.landing > 0.25 ? 'landing'
+    : body.grounded ? 'grounded' : 'airborne';
+};
+
+/* ---------------------------- world builder ----------------------------- */
+var PALETTE = [0x6c7480, 0x7d8590, 0x5c636e, 0x8a8f98, 0x646b76];
+var TONE = { ground: -1, walk: -2, accent: -3, crash: -4, fin: -5, window: -6, trim: -7 };
+function toneColor(t) {
+  if (t === -1) return 0x3a3f47; if (t === -2) return 0x545a63;
+  if (t === -3) return 0x8d7a5f; if (t === -4) return 0x8f5c5c; if (t === -5) return 0xa8894f;
+  if (t === -6) return 0xffe6ad; if (t === -7) return 0x2b3038;
+  return PALETTE[t % PALETTE.length];
+}
+function Builder(world, scene) { this.world = world; this.scene = scene;
+  this.group = new THREE.Group(); scene.add(this.group); this.zones = []; this.pending = []; }
+// `vis` = visual only: rendered, but never added to the collision world. Used
+// for window strips so decoration can never affect the capsule or targeting.
+Builder.prototype.box = function (cx, cy, cz, hx, hy, hz, layer, tone, vis) {
+  this.pending.push({ cx: cx, cy: cy, cz: cz, hx: hx, hy: hy, hz: hz,
+                      layer: layer, tone: tone, vis: !!vis }); };
+Builder.prototype.build = function () {
+  this.world.clear(); this.pending = []; this.zones.length = 0;
+  while (this.group.children.length) {
+    var c = this.group.children[0];
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) c.material.dispose();
+    this.group.remove(c);
+  }
+  var rng = new Rng(C.world.seed);
+  var w = C.world;
+  var A = L_SOLID | L_ANCHOR, G = L_SOLID | L_GROUND;
+
+  var extent = w.blockSize * Math.max(w.blocksX, w.blocksZ) * 1.6;
+  this.box(0, -4, 0, extent, 4, extent, G, TONE.ground);
+  this.zones.push({ name: 'Spawn', p: [0, 3, 0], yaw: 0 });
+
+  // --- city grid ---
+  var fp = w.blockSize - w.roadWidth, fh = fp * 0.5;
+  var ox = -((w.blocksX - 1) * w.blockSize) * 0.5, oz = -((w.blocksZ - 1) * w.blockSize) * 0.5;
+  for (var bx = 0; bx < w.blocksX; bx++) for (var bz = 0; bz < w.blocksZ; bz++) {
+    var cx = ox + bx * w.blockSize, cz = oz + bz * w.blockSize;
+    this.box(cx, 0.09, cz, fh + w.sidewalk, 0.09, fh + w.sidewalk, G, TONE.walk);
+    var split = rng.next();
+    if (split < 0.35) this.tower(cx, cz, fh, fh, rng);
+    else if (split < 0.72) {
+      var ww = (fh * 2 - 4) * 0.25;
+      this.tower(cx - fh + ww, cz, ww, fh, rng); this.tower(cx + fh - ww, cz, ww, fh, rng);
+    } else {
+      var q = (fh * 2 - 4) * 0.25;
+      this.tower(cx - fh + q, cz - fh + q, q, q, rng); this.tower(cx + fh - q, cz - fh + q, q, q, rng);
+      this.tower(cx - fh + q, cz + fh - q, q, q, rng); this.tower(cx + fh - q, cz + fh - q, q, q, rng);
+    }
+  }
+
+  // --- Swing Corridor: alternate left/right webs down the lane ---
+  var i, z, h;
+  for (i = 0; i < 9; i++) {
+    z = (i - 4.5) * 46; h = 46 + (i % 3) * 14;
+    this.box(310, h * 0.5, z, 11, h * 0.5, 13, A, 0);
+    this.box(370, h * 0.5, z, 11, h * 0.5, 13, A, 2);
+    if (i % 3 === 1) this.box(340, h + 2, z, 30, 0.6, 1.4, A, TONE.accent);
+  }
+  this.zones.push({ name: 'Swing Corridor', p: [340, 60, -207], yaw: Math.PI });
+
+  // --- Wide Avenue: low, fast, dive-conversion ---
+  for (i = 0; i < 10; i++) {
+    z = (i - 5) * 54; h = 22 + (i % 2) * 8;
+    this.box(-384, h * 0.5, z, 16, h * 0.5, 18, A, 1);
+    this.box(-296, h * 0.5, z, 16, h * 0.5, 18, A, 3);
+  }
+  this.zones.push({ name: 'Wide Avenue', p: [-340, 40, -270], yaw: Math.PI });
+
+  // --- Traversal Tower: dive off it, earn the height back ---
+  var th = 130;
+  this.box(0, th * 0.5, -340, 15, th * 0.5, 15, A, 2);
+  for (i = 1; i <= 9; i++) {
+    var y = i * (th / 10), side = i % 4;
+    this.box(side === 0 ? 19 : side === 2 ? -19 : 0, y,
+             -340 + (side === 1 ? 19 : side === 3 ? -19 : 0), 5, 0.5, 5, A, TONE.accent);
+  }
+  for (i = 0; i < 6; i++) {
+    var ang = (i / 6) * Math.PI * 2, sh = 40 + (i % 3) * 18;
+    this.box(Math.cos(ang) * 90, sh * 0.5, -340 + Math.sin(ang) * 90, 10, sh * 0.5, 10, A, i % 5);
+  }
+  this.zones.push({ name: 'Traversal Tower', p: [22, th + 6, -340], yaw: -Math.PI / 2 });
+
+  // --- Web Torture: twin pillars, overhang, collinear anchors ---
+  this.box(296, 30, 300, 2, 30, 2, A, TONE.accent);
+  this.box(304, 30, 300, 2, 30, 2, A, TONE.accent);
+  this.box(300, 46, 326, 34, 1.2, 20, A, 0);
+  this.box(268, 23, 326, 3, 23, 3, A, TONE.accent);
+  this.box(332, 23, 326, 3, 23, 3, A, TONE.accent);
+  for (i = 0; i < 8; i++) this.box(274 + i * 7, 18 + i * 3.5, 276, 1.6, 0.5, 1.6, A, TONE.accent);
+  this.box(260, 34, 240, 2, 12, 2, A, TONE.accent);
+  this.box(340, 34, 240, 2, 12, 2, A, TONE.accent);
+  this.zones.push({ name: 'Web Torture', p: [300, 52, 260], yaw: 0 });
+
+  // --- Crash Wall + long run-up ---
+  this.box(-300, 30, 300, 46, 30, 6, A, TONE.crash);
+  this.box(-300, 0.09, 170, 20, 0.09, 130, G, TONE.walk);
+  for (i = 1; i <= 5; i++) {
+    this.box(-326, 50, 300 - i * 44, 3, 3, 3, A, TONE.accent);
+    this.box(-274, 50, 300 - i * 44, 3, 3, 3, A, TONE.accent);
+  }
+  this.zones.push({ name: 'Crash Wall', p: [-300, 4, 60], yaw: 0 });
+
+  // --- Thin fins: 6 cm and 3 cm. CCD must stop you. ---
+  this.box(-300, 20, 180, 30, 20, 0.03, A, TONE.fin);
+  this.box(-300, 20, 240, 30, 20, 0.015, A, TONE.fin);
+  this.box(-300, 0.09, 50, 18, 0.09, 130, G, TONE.walk);
+  this.zones.push({ name: 'Thin Fin (CCD)', p: [-300, 4, 60], yaw: 0 });
+
+  // --- Rooftop gaps ---
+  h = 30;
+  for (i = 0; i < 7; i++) {
+    var gz = -300 + i * 40;
+    this.box(300, h * 0.5, gz, 13, h * 0.5, 13, A, i % 5);
+    this.box(300, h + 1, gz - 11, 3, 1, 1.4, A, TONE.accent);
+    h += i % 2 === 0 ? 8 : -4;
+  }
+  this.zones.push({ name: 'Rooftop Launch', p: [300, 34, -314], yaw: 0 });
+
+  this.commit();
+};
+Builder.prototype.tower = function (cx, cz, hx, hz, rng) {
+  var A = L_SOLID | L_ANCHOR, fhh = C.world.floorHeight;
+  var roll = rng.next(), floors = roll < 0.4 ? rng.int(3, 6) : roll < 0.85 ? rng.int(8, 20) : rng.int(25, 38);
+  var h = floors * fhh, tone = rng.int(0, 4);
+  this.box(cx, h * 0.5, cz, hx, h * 0.5, hz, A, tone);
+  var lh = 0.55, t = 0.35;
+  this.box(cx, h + lh, cz - hz + t, hx, lh, t, A, TONE.accent);
+  this.box(cx, h + lh, cz + hz - t, hx, lh, t, A, TONE.accent);
+  this.box(cx - hx + t, h + lh, cz, t, lh, hz, A, TONE.accent);
+  this.box(cx + hx - t, h + lh, cz, t, lh, hz, A, TONE.accent);
+  if (floors > 7 && rng.next() < 0.7) {
+    var bw = rng.range(1.5, Math.max(2, hx * 0.4)), bh = rng.range(1.2, 2.6),
+        bd = rng.range(1.5, Math.max(2, hz * 0.4));
+    this.box(cx + rng.range(-hx * 0.5, hx * 0.5), h + bh, cz + rng.range(-hz * 0.5, hz * 0.5),
+             bw, bh, bd, A, TONE.accent);
+  }
+  if (floors > 20 && rng.next() < 0.6) {
+    var m = rng.range(4, 9);
+    this.box(cx, h + m, cz, 0.22, m, 0.22, A, TONE.accent);
+  }
+  // Window strips: visual only, so they can never affect collision or become
+  // web anchors. One extra instanced draw call for the whole city.
+  if (C.fx.windowLights && floors >= 5) {
+    var s, n = Math.max(2, Math.min(3, Math.round(hx / 4)));
+    for (s = 0; s < n; s++) {
+      var lx = -hx + ((s + 0.5) / n) * hx * 2;
+      this.box(cx + lx, h * 0.52, cz - hz - 0.05, 0.30, h * 0.42, 0.04, 0, TONE.window, true);
+      this.box(cx + lx, h * 0.52, cz + hz + 0.05, 0.30, h * 0.42, 0.04, 0, TONE.window, true);
+    }
+    var nz = Math.max(2, Math.min(3, Math.round(hz / 4)));
+    for (s = 0; s < nz; s++) {
+      var lz = -hz + ((s + 0.5) / nz) * hz * 2;
+      this.box(cx - hx - 0.05, h * 0.52, cz + lz, 0.04, h * 0.42, 0.30, 0, TONE.window, true);
+      this.box(cx + hx + 0.05, h * 0.52, cz + lz, 0.04, h * 0.42, 0.30, 0, TONE.window, true);
+    }
+  }
+};
+Builder.prototype.commit = function () {
+  var i, b;
+  for (i = 0; i < this.pending.length; i++) {
+    b = this.pending[i];
+    if (!b.vis) this.world.add(b.cx, b.cy, b.cz, b.hx, b.hy, b.hz, b.layer);
+  }
+  this.world.build();
+  // One InstancedMesh per colour: a few hundred buildings, a handful of draws.
+  var groups = {};
+  for (i = 0; i < this.pending.length; i++) {
+    b = this.pending[i];
+    (groups[b.tone] || (groups[b.tone] = [])).push(b);
+  }
+  var unit = new THREE.BoxGeometry(1, 1, 1), m4 = new THREE.Matrix4();
+  for (var tone in groups) {
+    var list = groups[tone], tn = parseInt(tone, 10);
+    // Windows read as lit, so they use an unlit material rather than fighting
+    // the directional light on shaded faces.
+    var mat = tn === -6
+      ? new THREE.MeshBasicMaterial({ color: toneColor(tn) })
+      : new THREE.MeshLambertMaterial({ color: toneColor(tn) });
+    var mesh = new THREE.InstancedMesh(unit, mat, list.length);
+    for (i = 0; i < list.length; i++) {
+      b = list[i];
+      m4.makeScale(b.hx * 2, b.hy * 2, b.hz * 2);
+      m4.setPosition(b.cx, b.cy, b.cz);
+      mesh.setMatrixAt(i, m4);
+    }
+    mesh.instanceMatrix.needsUpdate = true; mesh.frustumCulled = false;
+    this.group.add(mesh);
+  }
+};
+
+/* ---------------------------- camera ------------------------------------ */
+function Cam(aspect, world) {
+  this.world = world;
+  this.cam = new THREE.PerspectiveCamera(C.camera.baseFov, aspect, 0.1, 3000);
+  this.yaw = 0; this.pitch = -0.12;
+  this.focus = new V(); this.cur = new V(); this.want = new V(); this.look = new V();
+  this.dist = C.camera.baseDist; this.fov = C.camera.baseFov; this.roll = 0;
+  this.shake = 0; this.obstructed = false; this.init = false;
+  this.tmp = new V(); this.dir = new V(); this.pp = new V();
+}
+Cam.prototype.resize = function (a) { this.cam.aspect = a; this.cam.updateProjectionMatrix(); };
+Cam.prototype.handleLook = function (input) {
+  if (!input.locked) return;
+  var c = C.camera;
+  this.yaw -= input.lookX * c.sens;
+  this.pitch = clamp(this.pitch - input.lookY * c.sens, c.minPitch, c.maxPitch);
+  if (this.yaw > Math.PI) this.yaw -= Math.PI * 2; else if (this.yaw < -Math.PI) this.yaw += Math.PI * 2;
+};
+Cam.prototype.aimDir = function (out) {
+  var cp = Math.cos(this.pitch);
+  return out.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).norm(0, 0, -1);
+};
+Cam.prototype.update = function (body, alpha, dt) {
+  var c = C.camera;
+  body.render(alpha, this.pp);
+  // Bounded look-ahead. Unclamped, a dive throws the player off-screen.
+  this.look.set(body.vel.x, body.vel.y * 0.35, body.vel.z).scale(c.lookAheadTime)
+    .addScaled(body.accel, c.accelLookAhead).clampLength(c.maxLookAhead);
+  if (body.vel.y > 8) this.look.y += clamp01((body.vel.y - 8) / 30) * 3.5;
+
+  var fx = this.pp.x + this.look.x, fy = this.pp.y + c.height + this.look.y, fz = this.pp.z + this.look.z;
+  if (!this.init) { this.focus.set(fx, fy, fz); this.init = true; }
+  else {
+    var k = expApproach(c.focusHalf, dt);
+    this.focus.x += (fx - this.focus.x) * k; this.focus.y += (fy - this.focus.y) * k;
+    this.focus.z += (fz - this.focus.z) * k;
+  }
+  // Saturating curve, so extreme speed never means extreme FOV.
+  var t = smoothstep(6, c.fovSpeed, body.speed);
+  var wantDist = c.baseDist + (c.fastDist - c.baseDist) * t;
+  this.fov += (c.baseFov + (c.fastFov - c.baseFov) * t - this.fov) * expApproach(0.25, dt);
+
+  var cp = Math.cos(this.pitch);
+  this.dir.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
+  this.tmp.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+  this.want.copy(this.focus).addScaled(this.dir, -wantDist).addScaled(this.tmp, c.shoulder);
+
+  this.tmp.subVectors(this.want, this.focus);
+  var d = this.tmp.length(), allowed = d;
+  if (d > 1e-4) {
+    this.tmp.scale(1 / d);
+    var hit = this.world.sphereCast(this.focus, this.tmp, c.colRadius, d);
+    if (hit) allowed = Math.max(0.6, hit.d - c.colMargin);
+  }
+  this.obstructed = allowed < d - 0.05;
+  // Asymmetric: snap IN fast, ease back OUT slowly. A fast restore is the pop.
+  this.dist += (allowed - this.dist) *
+    expApproach(allowed < this.dist ? c.obstructIn : c.obstructOut, dt);
+  this.dist = clamp(this.dist, 0.5, d);
+
+  var fp = this.tmp;
+  fp.copy(this.focus);
+  if (d > 1e-4) { this.dir.subVectors(this.want, this.focus).scale(1 / d); fp.addScaled(this.dir, this.dist); }
+  var pk = expApproach(c.posHalf, dt);
+  this.cur.x += (fp.x - this.cur.x) * pk; this.cur.y += (fp.y - this.cur.y) * pk;
+  this.cur.z += (fp.z - this.cur.z) * pk;
+  if (!this.cur.isFinite()) this.cur.copy(fp);
+
+  // Roll from sustained lateral acceleration, never raw mouse. Capped small.
+  this.tmp.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+  var target = clamp(-body.accel.dot(this.tmp) * c.rollPerAccel, -c.maxRoll, c.maxRoll);
+  this.roll += (target - this.roll) * expApproach(0.2, dt);
+
+  var sx = 0, sy = 0;
+  if (this.shake > 0.001) {
+    var tt = performance.now() * 0.001, amp = this.shake * 0.22;
+    sx = Math.sin(tt * 47) * amp; sy = Math.cos(tt * 61) * amp;
+    this.shake *= Math.max(0, 1 - dt * 6);
+  } else this.shake = 0;
+
+  this.cam.position.set(this.cur.x + sx, this.cur.y + sy, this.cur.z);
+  this.cam.up.set(Math.sin(this.roll), Math.cos(this.roll), 0);
+  this.cam.lookAt(this.focus.x, this.focus.y, this.focus.z);
+  if (Math.abs(this.cam.fov - this.fov) > 0.01) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
+};
+Cam.prototype.reset = function (body) {
+  this.init = false; this.shake = 0; this.roll = 0;
+  this.dist = C.camera.baseDist; this.fov = C.camera.baseFov;
+  this.cam.fov = this.fov; this.cam.updateProjectionMatrix();
+  body.render(1, this.pp);
+  this.focus.copy(this.pp); this.focus.y += C.camera.height;
+  this.cur.copy(this.focus); this.cur.y += 2;
+};
+
+/* ---------------------------- character --------------------------------- */
+/* Original low-poly masked mannequin. Pose comes from composable procedural
+   layers driven by measured motion, not canned clips — which is what lets the
+   arms track real anchors while the torso independently follows trajectory. */
+function Hero(scene) {
+  this.root = new THREE.Group(); scene.add(this.root);
+  var suit = new THREE.MeshLambertMaterial({ color: 0x2f3440 });
+  var accent = new THREE.MeshLambertMaterial({ color: 0x9aa4b2 });
+  var lens = new THREE.MeshBasicMaterial({ color: 0xf2f5f8 });
+  function box(w, h, d, m) { return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); }
+
+  this.body = new THREE.Group();
+  this.body.position.y = -C.body.height * 0.5 + 0.86;
+  this.root.add(this.body);
+
+  this.pelvis = new THREE.Group(); this.body.add(this.pelvis);
+  this.pelvis.add(box(0.34, 0.20, 0.22, suit));
+
+  this.torso = new THREE.Group(); this.torso.position.y = 0.22; this.pelvis.add(this.torso);
+  var chest = box(0.40, 0.34, 0.24, suit); chest.position.y = 0.17; this.torso.add(chest);
+  var waist = box(0.32, 0.16, 0.20, suit); waist.position.y = -0.02; this.torso.add(waist);
+
+  this.head = new THREE.Group(); this.head.position.y = 0.46; this.torso.add(this.head);
+  this.head.add(box(0.22, 0.24, 0.23, suit));
+  // Oversized expressive lenses — original shape, no logo, no suit pattern.
+  var lg = new THREE.BoxGeometry(0.10, 0.07, 0.02);
+  var ll = new THREE.Mesh(lg, lens); ll.position.set(-0.055, 0.02, -0.12); ll.rotation.z = 0.32;
+  this.head.add(ll);
+  var lr = new THREE.Mesh(lg, lens); lr.position.set(0.055, 0.02, -0.12); lr.rotation.z = -0.32;
+  this.head.add(lr);
+
+  this.armL = this.limb(this.torso, -0.24, 0.34, 0.28, 0.26, 0.07, suit, accent);
+  this.armR = this.limb(this.torso, 0.24, 0.34, 0.28, 0.26, 0.07, suit, accent);
+  this.legL = this.limb(this.pelvis, -0.10, -0.06, 0.40, 0.38, 0.09, suit, accent);
+  this.legR = this.limb(this.pelvis, 0.10, -0.06, 0.40, 0.38, 0.09, suit, accent);
+
+  this.handL = new V(); this.handR = new V();
+  this.facing = 0; this.bank = 0; this.lean = 0; this.stride = 0;
+  this.land = new Spring(C.visual.landK, C.visual.landD);
+  this.hit = new Spring(C.visual.impactK, C.visual.impactD);
+  this.tmp = new V(); this.wp = new THREE.Vector3();
+}
+Hero.prototype.limb = function (parent, x, y, ul, ll, th, mat, endMat) {
+  var root = new THREE.Group(); root.position.set(x, y, 0); parent.add(root);
+  var upper = new THREE.Group(); root.add(upper);
+  var um = new THREE.Mesh(new THREE.BoxGeometry(th, ul, th), mat);
+  um.position.y = -ul * 0.5; upper.add(um);
+  var lower = new THREE.Group(); lower.position.y = -ul; upper.add(lower);
+  var lm = new THREE.Mesh(new THREE.BoxGeometry(th * 0.88, ll, th * 0.88), mat);
+  lm.position.y = -ll * 0.5; lower.add(lm);
+  var end = new THREE.Mesh(new THREE.BoxGeometry(th * 1.2, th * 1.1, th * 1.5), endMat);
+  end.position.y = -ll; lower.add(end);
+  return { root: root, upper: upper, lower: lower };
+};
+Hero.prototype.update = function (body, webs, alpha, dt, landing, recoil, recoilDir, wall) {
+  var v = C.visual;
+  body.render(alpha, this.tmp);
+  this.root.position.set(this.tmp.x, this.tmp.y, this.tmp.z);
+
+  var speed = body.speed, hs = body.hSpeed;
+  // Hold facing below a threshold rather than spinning to velocity noise.
+  var target = this.facing;
+  var onWall = body.caps.wallRun || body.caps.wallClimb || body.caps.wallSlide;
+  if (onWall && wall && wall.has) {
+    // Face along the wall when running, into the wall when climbing.
+    if (body.caps.wallClimb) target = Math.atan2(-wall.n.x, -wall.n.z);
+    else if (hs > 0.6) target = Math.atan2(body.vel.x, body.vel.z);
+  } else if (hs > v.lowFacing) target = Math.atan2(body.vel.x, body.vel.z);
+  var diff = target - this.facing;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  this.facing += clamp(diff, -v.facingRate * dt, v.facingRate * dt);
+  this.root.rotation.y = this.facing;
+
+  this.tmp.set(Math.cos(this.facing), 0, -Math.sin(this.facing));
+  var lateral = body.accel.dot(this.tmp);
+  this.bank += (clamp(-lateral * v.bank, -v.maxBank, v.maxBank) - this.bank) * expApproach(0.12, dt);
+
+  var lean = 0;
+  if (!body.grounded && speed > 3) lean = -Math.atan2(body.vel.y, Math.max(hs, 0.1)) * 0.55;
+  else if (body.grounded && hs > 1) {
+    this.tmp.set(Math.sin(this.facing), 0, Math.cos(this.facing));
+    lean = clamp(body.accel.dot(this.tmp) * 0.008, -0.25, 0.35);
+  }
+  if (body.caps.diving) lean += 0.45;
+  this.lean += (lean - this.lean) * expApproach(v.diveHalf, dt);
+
+  this.land.k = v.landK; this.land.d = v.landD;
+  var comp = clamp01(this.land.step(landing, dt));
+  if (recoil > 0) this.hit.vel += recoil * 12;
+  this.hit.k = v.impactK; this.hit.d = v.impactD;
+  var rec = clamp(this.hit.step(0, dt), -1, 1);
+
+  // Wall alignment: roll the whole body so the feet meet the surface. This is
+  // presentation only — the authoritative capsule stays upright and
+  // collision-safe (§19).
+  var wantRoll = 0, wantPitch = 0;
+  if (onWall && wall && wall.has) {
+    this.tmp.set(Math.cos(this.facing), 0, -Math.sin(this.facing));  // body right
+    var sideDot = wall.n.dot(this.tmp);
+    if (body.caps.wallClimb) wantPitch = -0.85;
+    else wantRoll = clamp(-sideDot, -1, 1) * 1.15;
+  }
+  this.wallRoll = (this.wallRoll || 0) + (wantRoll - (this.wallRoll || 0)) * expApproach(0.09, dt);
+  this.wallPitch = (this.wallPitch || 0) + (wantPitch - (this.wallPitch || 0)) * expApproach(0.09, dt);
+  if (Math.abs(this.wallRoll) < 1e-3) this.wallRoll = 0;
+  if (Math.abs(this.wallPitch) < 1e-3) this.wallPitch = 0;
+  this.body.rotation.set(this.wallPitch, 0, this.wallRoll);
+
+  this.torso.rotation.set(this.lean, 0, this.bank);
+  this.pelvis.position.y = -comp * 0.22;
+  this.pelvis.rotation.x = comp * 0.35 + rec * 0.5;
+  this.head.rotation.x = -this.lean * 0.4 - rec * 0.6;
+
+  // legs
+  if (body.grounded && hs > 0.6) {
+    this.stride += dt * clamp(hs * 0.55, 1.5, 9) * Math.PI * 2;
+    var sw = Math.sin(this.stride) * clamp01(hs / 9) * 0.85;
+    var lift = Math.max(0, Math.cos(this.stride)) * 0.5;
+    this.legL.upper.rotation.x = sw; this.legR.upper.rotation.x = -sw;
+    this.legL.lower.rotation.x = -Math.max(0, sw) * 0.8 - lift * 0.3;
+    this.legR.lower.rotation.x = -Math.max(0, -sw) * 0.8;
+  } else {
+    var trail = clamp01(speed / v.trailSpeed) * v.trail, dv = body.caps.diving ? 1 : 0;
+    var tu = -trail * 0.7 - dv * 0.35, tl = trail * 1.1 + dv * 0.5, k = expApproach(0.14, dt);
+    this.legL.upper.rotation.x += (tu - 0.18 - this.legL.upper.rotation.x) * k;
+    this.legR.upper.rotation.x += (tu + 0.18 - this.legR.upper.rotation.x) * k;
+    this.legL.lower.rotation.x += (tl - this.legL.lower.rotation.x) * k;
+    this.legR.lower.rotation.x += (tl - this.legR.lower.rotation.x) * k;
+    this.stride = 0;
+  }
+  this.legL.upper.rotation.x -= comp * 0.5; this.legR.upper.rotation.x -= comp * 0.5;
+  this.legL.lower.rotation.x += comp * 0.9; this.legR.lower.rotation.x += comp * 0.9;
+
+  // arms aim at their OWN anchors
+  var ak = expApproach(v.armHalf, dt), atrail = clamp01(speed / v.trailSpeed) * v.trail;
+  this.aim(this.armL, webs.left.attached, webs.left.anchor.p, ak, atrail, -1, rec);
+  this.aim(this.armR, webs.right.attached, webs.right.anchor.p, ak, atrail, 1, rec);
+
+  this.root.updateMatrixWorld(true);
+  this.armL.lower.getWorldPosition(this.wp); this.handL.set(this.wp.x, this.wp.y, this.wp.z);
+  this.armR.lower.getWorldPosition(this.wp); this.handR.set(this.wp.x, this.wp.y, this.wp.z);
+};
+Hero.prototype.aim = function (limb, attached, anchor, k, trail, side, rec) {
+  var tx, tz, tl;
+  if (attached) {
+    limb.root.getWorldPosition(this.wp);
+    this.tmp.set(anchor.x - this.wp.x, anchor.y - this.wp.y, anchor.z - this.wp.z);
+    var len = this.tmp.length(); if (len > EPS) this.tmp.scale(1 / len);
+    // Rotate the world direction into local space by undoing the facing.
+    var cf = Math.cos(-this.facing), sf = Math.sin(-this.facing);
+    var lx = this.tmp.x * cf - this.tmp.z * sf, ly = this.tmp.y, lz = this.tmp.x * sf + this.tmp.z * cf;
+    tx = -Math.atan2(lz, -ly);
+    tz = clamp(Math.atan2(lx, -ly), -2.2, 2.2);
+    tl = -0.12;
+  } else {
+    tx = -trail * 1.5 - 0.15; tz = side * (0.22 + trail * 0.5); tl = -trail * 0.7 - 0.2;
+  }
+  tx = clamp(tx, -Math.PI * 0.95, Math.PI * 0.55);   // joint limits, no dislocation
+  tl = clamp(tl, -2.4, 0.05);
+  limb.upper.rotation.x += (tx - limb.upper.rotation.x) * k;
+  limb.upper.rotation.z += (tz - limb.upper.rotation.z) * k;
+  limb.lower.rotation.x += (tl - limb.lower.rotation.x) * k;
+  limb.upper.rotation.x += rec * 0.7 * side;
+};
+
+/* ---------------------------- web visuals ------------------------------- */
+var SEG = 12;
+function WebLine(scene, color) {
+  this.pos = new Float32Array((SEG + 1) * 3);
+  this.geo = new THREE.BufferGeometry();
+  this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+  this.mesh = new THREE.Line(this.geo, new THREE.LineBasicMaterial({
+    color: color, transparent: true, opacity: 0.92 }));
+  this.mesh.frustumCulled = false; this.mesh.visible = false;
+  scene.add(this.mesh);
+}
+WebLine.prototype.update = function (from, to, sag, extend) {
+  var p = this.pos, dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+  var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  var reach = clamp01(extend), droop = sag * dist * 0.08;
+  for (var i = 0; i <= SEG; i++) {
+    var t = (i / SEG) * reach, k = i * 3;
+    var bulge = droop * (1 - (2 * t - 1) * (2 * t - 1));
+    p[k] = from.x + dx * t; p[k + 1] = from.y + dy * t - bulge; p[k + 2] = from.z + dz * t;
+  }
+  this.geo.attributes.position.needsUpdate = true;
+  this.geo.computeBoundingSphere();
+};
+function WebVis(scene) {
+  this.l = new WebLine(scene, 0xe8eef5); this.r = new WebLine(scene, 0xd6e2f0);
+  var g = new THREE.RingGeometry(0.35, 0.5, 16);
+  function marker(c) {
+    var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true,
+      opacity: 0.75, side: THREE.DoubleSide, depthTest: false }));
+    m.renderOrder = 999; m.visible = false; scene.add(m); return m;
+  }
+  this.ml = marker(0x7fd4ff); this.mr = marker(0xffc98a);
+}
+WebVis.prototype.update = function (webs, handL, handR, camPos) {
+  this.side(this.l, webs.left, handL);
+  this.side(this.r, webs.right, handR);
+  this.marker(this.ml, webs.target.left, webs.left.attached, camPos);
+  this.marker(this.mr, webs.target.right, webs.right.attached, camPos);
+};
+WebVis.prototype.side = function (line, t, hand) {
+  if (!t.attached && t.visual <= 0) { line.mesh.visible = false; return; }
+  line.mesh.visible = true;
+  // Sag only while slack: a straight rope reads instantly as "loaded".
+  var sag = t.state === 'slack' ? 1 : t.state === 'engaging' ? 0.4 : 0;
+  line.mesh.material.opacity = t.attached ? 0.92 : 0.92 * t.visual;
+  line.update(hand, t.anchor.p, sag, t.visual);   // endpoint IS the physics anchor
+};
+WebVis.prototype.marker = function (m, target, attached, camPos) {
+  if (attached || !target || !target.found || !target.best) { m.visible = false; return; }
+  m.visible = true;
+  m.position.set(target.best.p.x, target.best.p.y, target.best.p.z);
+  m.lookAt(camPos);
+  m.scale.setScalar(Math.max(0.5, m.position.distanceTo(camPos) * 0.035));
+};
+
+/* ---------------------------- pedestrians -------------------------------
+   They exist for scale, life, and near-miss reactions — nothing else. No
+   schedules, no jobs, no dialogue (§26).
+
+   Cost control: three InstancedMeshes total for the whole crowd, updates
+   bucketed by distance, and staggered across frames. Distant pedestrians must
+   never get full-rate logic.
+   ------------------------------------------------------------------------ */
+var NPC_COLORS = [0xb4674f, 0x4f6fb4, 0x5c8a5c, 0xb0a24f, 0x8a5ca0, 0x9aa4b2];
+function Crowd(world, scene) {
+  this.world = world; this.scene = scene;
+  this.npcs = []; this.groups = []; this.waypoints = [];
+  this.tmp = new V(); this.m4 = new THREE.Matrix4();
+  this.q = new THREE.Quaternion(); this.sv = new THREE.Vector3();
+  this.pv = new THREE.Vector3(); this.tick = 0;
+  this.near = 0; this.mid = 0; this.far = 0;
+  // Preallocated: this loop runs for every visible pedestrian every frame, so
+  // it must not allocate (§29).
+  this.euler = new THREE.Euler();
+  this.probe = new V();
+}
+Crowd.prototype.build = function (rng) {
+  var i, g;
+  for (i = 0; i < this.groups.length; i++) {
+    this.scene.remove(this.groups[i].body); this.scene.remove(this.groups[i].head);
+    this.groups[i].body.geometry.dispose(); this.groups[i].body.material.dispose();
+    this.groups[i].head.geometry.dispose(); this.groups[i].head.material.dispose();
+  }
+  this.groups.length = 0; this.npcs.length = 0;
+
+  /* --- sidewalk waypoint ring around each block ---
+     Walked as an explicit square perimeter. An angle-based parametrisation
+     needs a tan() that blows up at the corners; this is simpler and cannot
+     produce a non-finite waypoint. */
+  this.waypoints.length = 0;
+  var w = C.world, fp = w.blockSize - w.roadWidth, half = fp * 0.5 + w.sidewalk * 0.6;
+  var ox = -((w.blocksX - 1) * w.blockSize) * 0.5, oz = -((w.blocksZ - 1) * w.blockSize) * 0.5;
+  var PER = 3;   // points along each edge
+  for (var bx = 0; bx < w.blocksX; bx++) for (var bz = 0; bz < w.blocksZ; bz++) {
+    var cx = ox + bx * w.blockSize, cz = oz + bz * w.blockSize;
+    for (var e = 0; e < 4; e++) for (var k = 0; k < PER; k++) {
+      var f = -half + (2 * half) * ((k + 0.5) / PER), sx, sz;
+      if (e === 0) { sx = f; sz = -half; }
+      else if (e === 1) { sx = half; sz = f; }
+      else if (e === 2) { sx = -f; sz = half; }
+      else { sx = -half; sz = -f; }
+      this.waypoints.push(new V(cx + sx, 0.2, cz + sz));
+    }
+  }
+  if (this.waypoints.length === 0) this.waypoints.push(new V(0, 0.2, 0));
+
+  var count = Math.max(0, Math.floor(C.npc.count));
+  var perGroup = Math.ceil(count / 3);
+  for (g = 0; g < 3; g++) {
+    var bodyGeo = new THREE.BoxGeometry(0.42, 1.05, 0.28);
+    var headGeo = new THREE.BoxGeometry(0.24, 0.26, 0.24);
+    var col = NPC_COLORS[g * 2];
+    var bm = new THREE.InstancedMesh(bodyGeo,
+      new THREE.MeshLambertMaterial({ color: col }), perGroup);
+    var hm = new THREE.InstancedMesh(headGeo,
+      new THREE.MeshLambertMaterial({ color: 0xd8b89a }), perGroup);
+    bm.frustumCulled = false; hm.frustumCulled = false;
+    bm.count = 0; hm.count = 0;
+    this.scene.add(bm); this.scene.add(hm);
+    this.groups.push({ body: bm, head: hm, n: 0, cap: perGroup });
+  }
+
+  for (i = 0; i < count; i++) {
+    var wp = this.waypoints[rng.int(0, this.waypoints.length - 1)];
+    this.npcs.push({
+      p: new V(wp.x + rng.range(-2, 2), 0, wp.z + rng.range(-2, 2)),
+      target: rng.int(0, this.waypoints.length - 1),
+      speed: rng.range(C.npc.walkMin, C.npc.walkMax),
+      height: rng.range(0.88, 1.12),
+      phase: rng.range(0, Math.PI * 2),
+      facing: rng.range(0, Math.PI * 2),
+      idle: 0, react: 0, reactDir: new V(1, 0, 0),
+      group: i % 3, lod: 0, stuck: 0
+    });
+  }
+};
+Crowd.prototype.update = function (body, dt, time) {
+  var n = C.npc, i;
+  this.tick++;
+  this.near = this.mid = this.far = 0;
+  for (i = 0; i < this.groups.length; i++) this.groups[i].n = 0;
+
+  for (i = 0; i < this.npcs.length; i++) {
+    var a = this.npcs[i];
+    var dx = a.p.x - body.pos.x, dz = a.p.z - body.pos.z;
+    var d2 = dx * dx + dz * dz;
+
+    // --- LOD bucket: far pedestrians must not cost a full update ---
+    var lod;
+    if (d2 < n.nearDist * n.nearDist) { lod = 0; this.near++; }
+    else if (d2 < n.midDist * n.midDist) { lod = 1; this.mid++; }
+    else if (d2 < n.farDist * n.farDist) { lod = 2; this.far++; }
+    else continue;                                   // outside range: skipped entirely
+    a.lod = lod;
+    // Stagger: mid updates every 3rd frame, far every 9th.
+    var stride = lod === 0 ? 1 : lod === 1 ? 3 : 9;
+    var doLogic = ((this.tick + i) % stride) === 0;
+    var edt = dt * stride;
+
+    if (doLogic) {
+      // --- reaction: near miss or hard landing nearby ---
+      if (lod === 0) {
+        var pd2 = d2 + (a.p.y - body.pos.y) * (a.p.y - body.pos.y);
+        if (pd2 < n.reactRadius * n.reactRadius && body.speed > n.reactSpeed) {
+          a.react = 1;
+          a.reactDir.set(dx, 0, dz).norm(1, 0, 0);
+        }
+        // Soft push: never a hard obstacle that stops traversal.
+        if (pd2 < n.pushRadius * n.pushRadius) {
+          this.tmp.set(dx, 0, dz).norm(1, 0, 0);
+          a.p.addScaled(this.tmp, (n.pushRadius - Math.sqrt(pd2)) * 1.2);
+          a.react = 1; a.reactDir.copy(this.tmp);
+        }
+      }
+      if (a.react > 0) a.react = Math.max(0, a.react - edt * 1.4);
+
+      // --- navigate ---
+      if (a.idle > 0) { a.idle -= edt; }
+      else {
+        var wp = this.waypoints[a.target];
+        this.tmp.set(wp.x - a.p.x, 0, wp.z - a.p.z);
+        var dist = this.tmp.length();
+        if (dist < 1.4) {
+          a.target = (a.target + 1 + Math.floor(Math.random() * 3)) % this.waypoints.length;
+          if (Math.random() < n.idleChance) a.idle = 0.8 + Math.random() * 2.2;
+        } else {
+          this.tmp.scale(1 / dist);
+          // Step away while reacting, otherwise walk the route.
+          var sp = a.speed * (a.react > 0 ? 2.1 : 1);
+          if (a.react > 0) {
+            a.p.x += a.reactDir.x * sp * edt * 0.7;
+            a.p.z += a.reactDir.z * sp * edt * 0.7;
+          } else {
+            a.p.x += this.tmp.x * sp * edt;
+            a.p.z += this.tmp.z * sp * edt;
+          }
+          var want = Math.atan2(this.tmp.x, this.tmp.z);
+          var diff = want - a.facing;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          a.facing += clamp(diff, -4 * edt, 4 * edt);
+          a.phase += edt * sp * 3.4;
+        }
+      }
+      // Keep them out of buildings: if embedded, nudge to the next waypoint.
+      if (lod === 0) {
+        this.probe.set(a.p.x, 1.0, a.p.z);
+        var solid = this.world.raycast(this.probe, UP, 0.6, L_SOLID);
+        if (solid) { a.stuck += edt; if (a.stuck > 1.2) {
+          var w2 = this.waypoints[a.target]; a.p.x = w2.x; a.p.z = w2.z; a.stuck = 0; } }
+        else a.stuck = 0;
+      }
+    }
+
+    // --- render ---
+    var grp = this.groups[a.group];
+    if (grp.n >= grp.cap) continue;
+    var bob = lod === 0 ? Math.sin(a.phase) * 0.045 : 0;
+    var lean = a.react > 0 ? a.react * 0.35 : 0;
+    var h = a.height;
+    this.euler.set(lean, a.facing, 0);
+    this.q.setFromEuler(this.euler);
+
+    this.pv.set(a.p.x, 0.72 * h + bob, a.p.z);
+    this.sv.set(1, h, 1);
+    this.m4.compose(this.pv, this.q, this.sv);
+    grp.body.setMatrixAt(grp.n, this.m4);
+
+    this.pv.set(a.p.x, 1.42 * h + bob, a.p.z);
+    this.sv.set(1, 1, 1);
+    this.m4.compose(this.pv, this.q, this.sv);
+    grp.head.setMatrixAt(grp.n, this.m4);
+    grp.n++;
+  }
+
+  for (i = 0; i < this.groups.length; i++) {
+    var g2 = this.groups[i];
+    g2.body.count = g2.n; g2.head.count = g2.n;
+    g2.body.instanceMatrix.needsUpdate = true;
+    g2.head.instanceMatrix.needsUpdate = true;
+  }
+  void time;
+};
+
+/* ---------------------------- effects -----------------------------------
+   Speed streaks, impact/landing puffs, and anchor flashes. Everything is
+   pooled and preallocated — no geometry is created or disposed per frame.
+   ------------------------------------------------------------------------ */
+function Fx(scene) {
+  this.scene = scene;
+  // --- speed streaks: one LineSegments, positions rewritten per frame ---
+  var n = 160;
+  this.maxStreaks = n;
+  this.sPos = new Float32Array(n * 2 * 3);
+  this.sGeo = new THREE.BufferGeometry();
+  this.sGeo.setAttribute('position', new THREE.BufferAttribute(this.sPos, 3));
+  this.streaks = new THREE.LineSegments(this.sGeo, new THREE.LineBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.0, depthWrite: false }));
+  this.streaks.frustumCulled = false; scene.add(this.streaks);
+  this.seeds = [];
+  for (var i = 0; i < n; i++) {
+    this.seeds.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1,
+                      z: Math.random() * 2 - 1, l: 0.4 + Math.random() * 1.4 });
+  }
+  // --- puff pool: expanding rings ---
+  this.puffs = [];
+  var ring = new THREE.RingGeometry(0.55, 0.85, 18);
+  for (i = 0; i < 16; i++) {
+    var m = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({
+      color: 0xd8dee8, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    m.visible = false; scene.add(m);
+    this.puffs.push({ mesh: m, life: 0, max: 1, scale: 1, flat: true });
+  }
+  this.next = 0;
+  this.tmp = new THREE.Vector3();
+}
+Fx.prototype.spawn = function (kind, x, y, z, strength) {
+  var p = this.puffs[this.next]; this.next = (this.next + 1) % this.puffs.length;
+  p.mesh.position.set(x, y, z);
+  p.life = 0;
+  if (kind === 'land') { p.max = 0.45; p.scale = 1.4 + strength * 4.5; p.flat = true;
+    p.mesh.material.color.setHex(0xc9cfd8); }
+  else if (kind === 'impact') { p.max = 0.5; p.scale = 1.6 + strength * 6; p.flat = false;
+    p.mesh.material.color.setHex(0xff9a7a); }
+  else if (kind === 'zip') { p.max = 0.35; p.scale = 2.2; p.flat = false;
+    p.mesh.material.color.setHex(0x7fd4ff); }
+  else if (kind === 'launch') { p.max = 0.4; p.scale = 1.8 + strength * 3; p.flat = false;
+    p.mesh.material.color.setHex(0xffc98a); }
+  else if (kind === 'attach') { p.max = 0.3; p.scale = 1.5; p.flat = false;
+    p.mesh.material.color.setHex(0xe8eef5); }
+  else { p.max = 0.4; p.scale = 2; p.flat = false; p.mesh.material.color.setHex(0xffffff); }
+  if (p.flat) p.mesh.rotation.set(-Math.PI / 2, 0, 0);
+  else p.mesh.rotation.set(0, 0, Math.random() * Math.PI);
+  p.mesh.visible = true;
+};
+Fx.prototype.update = function (body, camera, dt) {
+  var i, p;
+  for (i = 0; i < this.puffs.length; i++) {
+    p = this.puffs[i];
+    if (!p.mesh.visible) continue;
+    p.life += dt;
+    var t = p.life / p.max;
+    if (t >= 1) { p.mesh.visible = false; p.mesh.material.opacity = 0; continue; }
+    p.mesh.scale.setScalar(0.3 + t * p.scale);
+    p.mesh.material.opacity = (1 - t) * 0.75;
+    if (!p.flat) p.mesh.lookAt(camera.position);
+  }
+
+  // Streaks appear only above a speed threshold and follow the velocity axis.
+  var speed = body.speed, f = C.fx;
+  var t2 = clamp01((speed - f.streakSpeed) / 45);
+  this.streaks.material.opacity = t2 * 0.42;
+  if (t2 <= 0.001) { this.streaks.visible = false; return; }
+  this.streaks.visible = true;
+
+  var vx = body.vel.x / Math.max(speed, 0.001),
+      vy = body.vel.y / Math.max(speed, 0.001),
+      vz = body.vel.z / Math.max(speed, 0.001);
+  var cp = camera.position, spread = f.streakSpread;
+  var count = Math.min(this.maxStreaks, Math.floor(f.streakCount));
+  var pos = this.sPos;
+  for (i = 0; i < count; i++) {
+    var s = this.seeds[i];
+    // Scatter around the camera, biased ahead along travel.
+    var px = cp.x + s.x * spread + vx * spread * 0.6;
+    var py = cp.y + s.y * spread * 0.55 + vy * spread * 0.4;
+    var pz = cp.z + s.z * spread + vz * spread * 0.6;
+    var len = s.l * (2 + t2 * 14);
+    var k = i * 6;
+    pos[k] = px; pos[k + 1] = py; pos[k + 2] = pz;
+    pos[k + 3] = px - vx * len; pos[k + 4] = py - vy * len; pos[k + 5] = pz - vz * len;
+  }
+  this.sGeo.setDrawRange(0, count * 2);
+  this.sGeo.attributes.position.needsUpdate = true;
+  this.sGeo.computeBoundingSphere();
+};
+
+/* ---------------------------- sky ---------------------------------------- */
+function makeSky(scene) {
+  var geo = new THREE.SphereGeometry(1800, 24, 16);
+  var mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x4d7ba8) },
+      mid: { value: new THREE.Color(0x9fb3c8) },
+      bot: { value: new THREE.Color(0xc8cfd6) }
+    },
+    vertexShader:
+      'varying vec3 vP; void main(){ vP = position; ' +
+      'gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader:
+      'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP;' +
+      'void main(){ float h = normalize(vP).y;' +
+      ' vec3 c = h > 0.0 ? mix(mid, top, pow(h, 0.65)) : mix(mid, bot, pow(-h, 0.5));' +
+      ' gl_FragColor = vec4(c, 1.0); }'
+  });
+  var m = new THREE.Mesh(geo, mat);
+  m.frustumCulled = false;
+  scene.add(m);
+  return m;
+}
+
+/* ---------------------------- self checks ------------------------------- */
+function stubInput(x, y) {
+  return { mx: function () { return x; }, my: function () { return y; },
+    held: function () { return false; }, pressed: function () { return false; },
+    released: function () { return false; } };
+}
+function flatWorld() { var w = new World(); w.add(0, -2, 0, 500, 2, 500, L_SOLID | L_GROUND);
+  w.build(); return w; }
+function cand(p) { return { p: p.clone(), n: new V(0, 1, 0), id: -1, score: 100, dist: 0, direct: true }; }
+function res(name, pass, detail) { return { name: name, pass: pass, detail: detail }; }
+
+var CHECKS = [
+  function slackDoesNothing() {
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0); b.vel.set(5, 0, 0);
+    var t = new Tether('left'); t.attach(cand(new V(0, 70, 0)), b); t.length = 40;
+    var before = b.vel.clone();
+    for (var i = 0; i < 20; i++) t.solve(b, 1 / 120);
+    var d = b.vel.distanceTo(before);
+    return res('Slack rope applies zero force', d < 1e-9 && t.tension === 0,
+      'delta ' + d.toExponential(2) + ' m/s');
+  },
+  function neverPushesOutward() {
+    var cases = [[15, new V(0, -25, 0)], [15, new V(0, 18, 0)], [15, new V(30, 0, 0)],
+                 [40, new V(0, -25, 0)], [6, new V(12, -40, 5)]];
+    var worst = 0;
+    for (var i = 0; i < cases.length; i++) {
+      var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0); b.vel.copy(cases[i][1]);
+      var t = new Tether('left'); t.attach(cand(new V(0, 70, 0)), b);
+      t.length = cases[i][0]; t.updateGeometry(b);
+      var n = t.rDir.clone(), before = b.vel.clone();
+      for (var k = 0; k < 8; k++) t.solve(b, 1 / 120);
+      var out = b.vel.clone().sub(before).dot(n);
+      if (out > worst) worst = out;
+    }
+    return res('Constraint impulse is never outward', worst <= 1e-9,
+      worst <= 1e-9 ? 'all 5 cases inward or zero' : 'outward ' + worst.toExponential(2));
+  },
+  function preservesTangential() {
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0);
+    var t = new Tether('left'); t.attach(cand(new V(0, 70, 0)), b); t.length = 15;
+    b.vel.set(20, -8, 0); t.updateGeometry(b);
+    var n = t.rDir.clone();
+    var tanBefore = b.vel.clone().addScaled(n, -b.vel.dot(n)).length();
+    for (var i = 0; i < 8; i++) t.solve(b, 1 / 120);
+    t.updateGeometry(b);
+    var tanAfter = b.vel.clone().addScaled(t.rDir, -b.vel.dot(t.rDir)).length();
+    var drift = Math.abs(tanAfter - tanBefore);
+    return res('Solve changes radial, not tangential', drift < 1e-6,
+      'tangential drift ' + drift.toExponential(2) + ' m/s');
+  },
+  function attachPreservesVelocity() {
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0); b.vel.set(31, -18, 6);
+    var before = b.vel.clone();
+    var t = new Tether('left'); t.attach(cand(new V(12, 68, 0)), b);
+    var d = b.vel.distanceTo(before);
+    return res('Attach preserves velocity, starts slack', d === 0 && t.state === 'slack',
+      'delta ' + d.toExponential(2) + ', state ' + t.state);
+  },
+  function releasePreservesVelocity() {
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0);
+    var t = new Tether('left'); t.attach(cand(new V(10, 70, 0)), b); t.length = 12;
+    b.vel.set(23.5, -11.25, 4.75);
+    for (var i = 0; i < 5; i++) t.solve(b, 1 / 120);
+    var before = b.vel.clone(); t.release(b);
+    var d = b.vel.distanceTo(before);
+    return res('Release does not alter velocity', d === 0, 'delta ' + d.toExponential(2) + ' (must be 0)');
+  },
+  function reelRate() {
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0);
+    var t = new Tether('left'); t.attach(cand(new V(0, 70, 0)), b); t.length = 30;
+    for (var i = 0; i < 120; i++) t.reel(1, 1 / 120, b);
+    var expect = 30 - C.tether.reelIn, err = Math.abs(t.length - expect);
+    return res('Reel changes length at configured rate', err < 0.05,
+      'after 1 s: ' + t.length.toFixed(2) + ' m, expected ' + expect.toFixed(2));
+  },
+  function dualCoincident() {
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0);
+    var l = new Tether('left'), r = new Tether('right');
+    l.attach(cand(new V(0.001, 70, 0)), b); r.attach(cand(new V(-0.001, 70, 0)), b);
+    l.length = 15; r.length = 15;
+    var ok = true;
+    for (var s = 0; s < 3600; s++) {
+      b.vel.y -= C.sim.gravity / 120;
+      for (var i = 0; i < 6; i++) { l.solve(b, 1 / 120); r.solve(b, 1 / 120); }
+      b.pos.addScaled(b.vel, 1 / 120);
+      if (!b.pos.isFinite() || !b.vel.isFinite()) { ok = false; break; }
+    }
+    return res('Dual web, coincident anchors, 30 s', ok,
+      ok ? 'finite; speed ' + b.speed.toFixed(1) + ' m/s' : 'produced NaN');
+  },
+  function pendulumEnergy() {
+    var saved = deepClone(C);
+    C.assist.purePhysics = true;
+    var w = flatWorld(), b = new Body(w);
+    var anchor = new V(0, 100, 0);
+    b.spawn(14, 86, 0);
+    var t = new Tether('left'); t.attach(cand(anchor), b);
+    t.length = b.pos.distanceTo(anchor);
+    var m = C.body.mass, g = C.sim.gravity;
+    function E() { return 0.5 * m * b.vel.lengthSq() + m * g * b.pos.y; }
+    var e0 = E(), peak = e0;
+    for (var s = 0; s < 2400; s++) {
+      b.vel.y -= g / 120;
+      for (var i = 0; i < 8; i++) t.solve(b, 1 / 120);
+      b.pos.addScaled(b.vel, 1 / 120);
+      var e = E(); if (e > peak) peak = e;
+      if (!b.pos.isFinite()) break;
+    }
+    applyCfg(saved);
+    var gain = (peak - e0) / Math.abs(e0);
+    return res('Pendulum gains no unbounded energy (20 s)', gain < 0.02 && b.pos.isFinite(),
+      'peak energy +' + (gain * 100).toFixed(3) + '%');
+  },
+  function pureIsZero() {
+    var saved = deepClone(C);
+    C.assist.purePhysics = true;
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0); b.vel.set(15, -5, 0);
+    var t = new Tether('left'); t.attach(cand(new V(0, 70, 0)), b); t.length = 15;
+    t.updateGeometry(b);
+    var a = new Assist(), before = b.vel.clone();
+    for (var i = 0; i < 100; i++) a.apply(b, [t], stubInput(1, 1), 0, 1 / 120);
+    var d = b.vel.distanceTo(before);
+    applyCfg(saved);
+    return res('PURE PHYSICS contributes exactly zero', d === 0, 'delta ' + d.toExponential(2));
+  },
+  function assistBudget() {
+    var saved = deepClone(C);
+    C.assist.purePhysics = false; C.assist.global = 1;
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0); b.vel.set(18, -4, 0);
+    var t = new Tether('left'); t.attach(cand(new V(0, 70, 0)), b); t.length = 15;
+    var a = new Assist(), m = C.body.mass, added = 0;
+    for (var i = 0; i < 120; i++) {
+      t.updateGeometry(b);
+      var e0 = 0.5 * m * b.vel.lengthSq();
+      a.apply(b, [t], stubInput(1, 1), 0, 1 / 120);
+      added += Math.max(0, 0.5 * m * b.vel.lengthSq() - e0);
+    }
+    var budget = C.assist.maxEnergyPerSecond;
+    applyCfg(saved);
+    return res('Assist respects per-second energy budget', added <= budget * 1.25,
+      added.toFixed(0) + ' J added vs ' + budget.toFixed(0) + ' J budget');
+  },
+  function assistStepCap() {
+    var saved = deepClone(C);
+    C.assist.purePhysics = false; C.assist.global = 50; C.assist.maxEnergyPerSecond = 1e9;
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 50, 0); b.vel.set(10, 0, 0);
+    var t = new Tether('left'); t.attach(cand(new V(0, 70, 0)), b); t.length = 15;
+    t.updateGeometry(b);
+    var a = new Assist(), before = b.vel.clone();
+    a.apply(b, [t], stubInput(1, 0), 0, 1 / 120);
+    var dv = b.vel.distanceTo(before), cap = C.assist.maxDeltaV;
+    applyCfg(saved);
+    return res('Assist respects per-step delta-v cap', dv <= cap + 1e-6,
+      dv.toFixed(4) + ' m/s vs ' + cap.toFixed(3) + ' cap');
+  },
+  function impactClosingSpeed() {
+    var n = new V(0, 0, 1);
+    var head = new V(0, 0, -50), glance = new V(50, 0, -0.5);
+    var hc = Impacts.closing(head, n), gc = Impacts.closing(glance, n);
+    var hcat = Impacts.classify(hc), gcat = Impacts.classify(gc);
+    return res('Glancing differs from head-on at equal speed',
+      hcat === 'yboy' && gcat === 'minor',
+      'head-on ' + hc.toFixed(0) + ' (' + hcat + '), glance ' + gc.toFixed(1) + ' (' + gcat + ')');
+  },
+  function ccdThinFin() {
+    var w = new World();
+    w.add(0, -2, 0, 200, 2, 200, L_SOLID | L_GROUND);
+    w.add(0, 20, 30, 40, 20, 0.03, L_SOLID);   // 6 cm
+    w.build();
+    var b = new Body(w); b.spawn(0, 10, 0); b.vel.set(0, 0, 90);
+    var d = new V(), through = false;
+    for (var i = 0; i < 120; i++) {
+      d.copy(b.vel).scale(1 / 120);
+      w.moveCapsule(b.pos, d, b.vel, b.radius, b.half, C.body.skin, C.body.maxAdvance);
+      if (b.pos.z > 30.5) { through = true; break; }
+    }
+    return res('No tunneling through 6 cm fin at 90 m/s', !through,
+      through ? 'TUNNELED to z=' + b.pos.z.toFixed(1) : 'stopped at z=' + b.pos.z.toFixed(3));
+  },
+  function outOfBounds() {
+    var w = flatWorld(), b = new Body(w); b.spawn(5, 3, 7); b.safe.set(5, 3, 7);
+    b.pos.set(5, C.body.killPlaneY - 100, 7); b.vel.set(0, -200, 0);
+    var rec = b.validate();
+    return res('Out-of-bounds fall recovers', rec && b.pos.distanceTo(new V(5, 3, 7)) < 1.5,
+      'recovered=' + rec);
+  },
+  function nonFinite() {
+    var w = flatWorld(), b = new Body(w); b.spawn(1, 4, 2); b.safe.set(1, 4, 2);
+    b.vel.set(NaN, 0, 0);
+    var rec = b.validate();
+    return res('Non-finite velocity recovers', rec && b.vel.isFinite(), 'recovered=' + rec);
+  },
+  function accumulatorClamp() {
+    var c = new Clock(), n = 0;
+    c.advance(4.0, function () { n++; });    // 4 s tab-resume spike
+    return res('4 s frame delta cannot spiral', n <= C.sim.maxSubsteps && c.capHit,
+      n + ' steps (cap ' + C.sim.maxSubsteps + ')');
+  },
+  function airControlFades() {
+    var slow = AirMotor.controlFactor(2), norm = AirMotor.controlFactor(15), fast = AirMotor.controlFactor(80);
+    return res('Air control fades but never hits zero',
+      slow > norm && norm > fast && fast > 0,
+      '2:' + slow.toFixed(2) + '  15:' + norm.toFixed(2) + '  80:' + fast.toFixed(2));
+  },
+  function inheritedMomentum() {
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 0.9, 0);
+    b.groundN.set(0, 1, 0); b.vel.set(0, 0, -40);
+    var m = new GroundMotor(), inp = stubInput(0, 1);
+    for (var i = 0; i < 60; i++) { b.grounded = true; m.update(b, inp, 0, 1 / 120); }
+    return res('Fast landing is not clamped to run speed', b.hSpeed > 30,
+      '40 -> ' + b.hSpeed.toFixed(1) + ' m/s after 0.5 s');
+  },
+  function jumpFromHeight() {
+    var w = flatWorld(), b = new Body(w); b.spawn(0, 1, 0); b.grounded = true; b.vel.set(12, 0, 0);
+    new GroundMotor().jump(b);
+    var apex = b.vel.y * b.vel.y / (2 * C.sim.gravity);
+    return res('Jump derives from height, keeps horizontal',
+      Math.abs(apex - C.ground.jumpHeight) < 0.01 && Math.abs(b.vel.x - 12) < 1e-9,
+      'apex ' + apex.toFixed(3) + ' m, vx ' + b.vel.x.toFixed(1));
+  },
+  function seededRepeatable() {
+    var a = new Rng(123), b = new Rng(123), c = new Rng(124), same = true, diff = false;
+    for (var i = 0; i < 300; i++) if (a.next() !== b.next()) same = false;
+    var a2 = new Rng(123);
+    for (i = 0; i < 50; i++) if (a2.next() !== c.next()) diff = true;
+    return res('Seeded generation repeatable + seed-sensitive', same && diff,
+      'match=' + same + ', diverge=' + diff);
+  }
+];
+function runChecks() {
+  var out = [];
+  for (var i = 0; i < CHECKS.length; i++) {
+    try { out.push(CHECKS[i]()); }
+    catch (e) { out.push(res(CHECKS[i].name || 'check ' + i, false, 'threw: ' + e.message)); }
+  }
+  return out;
+}
+
+/* ---------------------------- scenarios --------------------------------- */
+function scenarioCand(p) { return { p: p.clone(), n: new V(0, 1, 0), id: -1, score: 1e3, dist: 0, direct: true }; }
+var SCENARIOS = [
+  { key: 'Digit1', name: 'S1 Pendulum', expect: 'Swings smoothly under gravity. No input needed.',
+    run: function (g) {
+      var a = new V(0, 120, -340);
+      g.place(24, 96, -340, 0, 0, 0, -Math.PI / 2);
+      g.ctrl.webs.left.attach(scenarioCand(a), g.body);
+      g.ctrl.webs.left.length = g.body.pos.distanceTo(a);
+    } },
+  { key: 'Digit2', name: 'S2 Release', expect: 'Release delta in telemetry must read 0.000000.',
+    run: function (g) {
+      var a = new V(0, 120, -340);
+      g.place(30, 90, -340, 0, 0, 26, -Math.PI / 2);
+      g.ctrl.webs.left.attach(scenarioCand(a), g.body);
+      g.ctrl.webs.left.length = g.body.pos.distanceTo(a) * 0.92;
+    } },
+  { key: 'Digit3', name: 'S3 Height/speed', expect: 'Dive, web low, swing through the bottom, release up.',
+    run: function (g) { g.place(-340, 150, -270, 0, -12, 30, Math.PI); } },
+  { key: 'Digit4', name: 'S4 Web switching', expect: 'Alternate L/R down the corridor. No hitches.',
+    run: function (g) { g.place(340, 70, -210, 0, 0, 32, Math.PI); } },
+  { key: 'Digit5', name: 'S5 Dual web', expect: 'Both ropes combine. Releasing one leaves the other alone.',
+    run: function (g) { g.place(300, 58, 260, 0, 0, 14, 0); } },
+  { key: 'Digit6', name: 'S6 Crash wall', expect: 'Impact category should match closing speed.',
+    run: function (g) { g.place(-300, 4, 60, 0, 0, 45, 0); } },
+  { key: 'Digit7', name: 'S7 Thin fin', expect: 'You must NOT pass through. Stops short of z=180.',
+    run: function (g) { g.place(-300, 12, 50, 0, 0, 85, 0); } },
+  { key: 'Digit8', name: 'S8 Glancing hit', expect: 'Should read minor, not head-on. Compare with S6.',
+    run: function (g) { g.place(-300, 20, 240, -2.5, 0, 55, 0); } },
+  { key: 'Digit9', name: 'S9 Wall run', expect: 'Skim the tower at speed — you should stick and run, then Space to wall jump.',
+    run: function (g) { g.place(-30, 40, -340, 26, 2, 0, Math.PI / 2); } },
+  { key: 'Digit0', name: 'S0 Launch + zip', expect: 'Hold E on the roof to charge, release, then Q to zip onward.',
+    run: function (g) { g.place(300, 34, -314, 0, 0, 0, 0); } }
+];
+
+/* ---------------------------- game -------------------------------------- */
+function Game(canvas) {
+  var self = this;
+  this.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  this.renderer.setSize(innerWidth, innerHeight);
+  this.scene = new THREE.Scene();
+  this.scene.fog = new THREE.Fog(0x9fb3c8, 320, 1300);
+  makeSky(this.scene);
+  this.scene.add(new THREE.HemisphereLight(0xdce9f5, 0x46505c, 1.0));
+  var sun = new THREE.DirectionalLight(0xfff2e0, 1.25); sun.position.set(140, 240, 90);
+  this.scene.add(sun);
+  var fill = new THREE.DirectionalLight(0x8fa6c4, 0.42); fill.position.set(-110, 70, -140);
+  this.scene.add(fill);
+  var rim = new THREE.DirectionalLight(0xffd9a8, 0.3); rim.position.set(-60, 30, 160);
+  this.scene.add(rim);
+
+  this.clock = new Clock();
+  this.world = new World();
+  this.body = new Body(this.world);
+  this.ctrl = new Controller(this.world, this.body);
+  this.builder = new Builder(this.world, this.scene);
+  this.builder.build();
+  this.body.spawn(0, 3, 0);
+
+  this.cam = new Cam(innerWidth / innerHeight, this.world);
+  this.cam.reset(this.body);
+  this.hero = new Hero(this.scene);
+  this.webVis = new WebVis(this.scene);
+  this.fx = new Fx(this.scene);
+  this.crowd = new Crowd(this.world, this.scene);
+  this.crowd.build(new Rng(C.world.seed + 7));
+  this.wasAttached = { left: false, right: false };
+  var fx = this.fx;
+  this.ctrl.onEvent = function (kind, x, y, z, strength) { fx.spawn(kind, x, y, z, strength); };
+  this.input = new Input(canvas);
+  this.input.onLost = function () { document.getElementById('help').classList.add('on'); };
+
+  this.aimO = new V(); this.aimD = new V();
+  this.last = performance.now(); this.fps = 0; this.frameMs = 16;
+  this.started = false; this.slow = false;
+  this.hud = document.getElementById('hud');
+  this.tele = document.getElementById('tele');
+
+  this.buildHelp(); this.buildUI();
+
+  /* The start overlay covers the canvas at z-index 50, so it must handle its
+     OWN click — a listener on the canvas underneath never receives the event.
+     Pointer lock has to be requested synchronously inside the gesture. */
+  var startEl = document.getElementById('start');
+  this.begun = false;
+  function begin() {
+    if (self.begun) return;
+    self.begun = true;
+    self.started = true;
+    startEl.style.display = 'none';
+    self.last = performance.now();   // don't feed a huge first delta
+    self.clock.flush();
+    if (canvas.requestPointerLock) canvas.requestPointerLock();
+  }
+  startEl.addEventListener('click', begin);
+  startEl.addEventListener('pointerdown', begin);
+  // Keyboard fallback, in case pointer events are being odd.
+  addEventListener('keydown', function (e) {
+    if (!self.begun && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); begin(); }
+  });
+  addEventListener('resize', function () {
+    self.renderer.setSize(innerWidth, innerHeight);
+    self.cam.resize(innerWidth / innerHeight);
+  });
+  addEventListener('keydown', function (e) { self.onKey(e); });
+
+  this.loop();
+}
+Game.prototype.buildHelp = function () {
+  var dl = document.createElement('dl');
+  for (var i = 0; i < HELP.length; i++) {
+    var dt = document.createElement('dt'); dt.textContent = HELP[i][0];
+    var dd = document.createElement('dd'); dd.textContent = HELP[i][1];
+    dl.appendChild(dt); dl.appendChild(dd);
+  }
+  document.getElementById('help').appendChild(dl);
+};
+var SLIDERS = [
+  ['sim', 'gravity', 'Gravity m/s²', 5, 60, 0.5],
+  ['ground', 'runSpeed', 'Run m/s', 2, 20, 0.5],
+  ['ground', 'sprintSpeed', 'Sprint m/s', 4, 30, 0.5],
+  ['ground', 'jumpHeight', 'Jump height m', 0.5, 8, 0.1],
+  ['air', 'accel', 'Air control m/s²', 0, 80, 1],
+  ['air', 'diveAccel', 'Dive accel m/s²', 0, 90, 1],
+  ['air', 'hDrag', 'Horiz drag 1/s', 0, 0.3, 0.005],
+  ['tether', 'elasticity', 'Web elasticity', 0, 1, 0.01],
+  ['tether', 'attachSlack', 'Attach slack m', 0, 8, 0.1],
+  ['tether', 'maxBiasSpeed', 'Bias cap m/s', 0, 20, 0.5],
+  ['tether', 'reelIn', 'Reel in m/s', 1, 30, 0.5],
+  ['assist', 'global', 'Assist multiplier', 0, 3, 0.05],
+  ['assist', 'pump', 'Pump m/s²', 0, 40, 1],
+  ['assist', 'bottomBoost', 'Bottom boost m/s²', 0, 40, 1],
+  ['assist', 'maxEnergyPerSecond', 'Assist budget J/s', 0, 12000, 100],
+  ['wall', 'minRunSpeed', 'Wall run min m/s', 1, 20, 0.5],
+  ['wall', 'runGravity', 'Wall gravity scale', 0, 1, 0.02],
+  ['wall', 'jumpOut', 'Wall jump out m/s', 0, 25, 0.5],
+  ['wall', 'jumpUp', 'Wall jump up m/s', 0, 20, 0.5],
+  ['wall', 'climbSpeed', 'Climb speed m/s', 0, 15, 0.2],
+  ['zip', 'targetSpeed', 'Zip speed m/s', 10, 110, 1],
+  ['zip', 'accel', 'Zip accel m/s²', 20, 400, 5],
+  ['launch', 'maxSpeed', 'Launch power m/s', 5, 70, 1],
+  ['launch', 'upBias', 'Launch up bias', 0, 2, 0.05],
+  ['camera', 'baseDist', 'Cam distance m', 2, 16, 0.2],
+  ['camera', 'baseFov', 'Cam FOV deg', 45, 110, 1],
+  ['fx', 'streakSpeed', 'Streaks from m/s', 5, 80, 1]
+];
+Game.prototype.buildUI = function () {
+  var self = this, i;
+  var pres = document.getElementById('presets');
+  for (var name in PRESETS) {
+    (function (n) {
+      var b = document.createElement('button'); b.textContent = n;
+      b.onclick = function () {
+        applyCfg(deepClone(DEFAULTS)); applyCfg(deepClone(PRESETS[n])); self.refresh();
+      };
+      pres.appendChild(b);
+    })(name);
+  }
+  var sl = document.getElementById('sliders');
+  this.sliders = [];
+  for (i = 0; i < SLIDERS.length; i++) {
+    (function (spec) {
+      var row = document.createElement('div'); row.className = 'sl';
+      var lab = document.createElement('label');
+      lab.appendChild(document.createTextNode(spec[2]));
+      var val = document.createElement('b'); lab.appendChild(val);
+      var inp = document.createElement('input');
+      inp.type = 'range'; inp.min = spec[3]; inp.max = spec[4]; inp.step = spec[5];
+      inp.value = C[spec[0]][spec[1]];
+      function render() {
+        var v = C[spec[0]][spec[1]];
+        val.textContent = spec[5] < 0.05 ? v.toFixed(3) : spec[5] < 1 ? v.toFixed(2) : v.toFixed(0);
+        val.className = Math.abs(v - DEFAULTS[spec[0]][spec[1]]) < 1e-9 ? '' : 'mod';
+        inp.value = v;
+      }
+      inp.oninput = function () { C[spec[0]][spec[1]] = parseFloat(inp.value); render(); };
+      row.appendChild(lab); row.appendChild(inp); sl.appendChild(row);
+      self.sliders.push(render); render();
+    })(SLIDERS[i]);
+  }
+  var zn = document.getElementById('zones');
+  for (i = 0; i < this.builder.zones.length; i++) {
+    (function (z) {
+      var b = document.createElement('button'); b.textContent = z.name;
+      b.onclick = function () { self.place(z.p[0], z.p[1], z.p[2], 0, 0, 0, z.yaw); };
+      zn.appendChild(b);
+    })(this.builder.zones[i]);
+  }
+  for (i = 0; i < SCENARIOS.length; i++) {
+    (function (s) {
+      var b = document.createElement('button'); b.textContent = s.name; b.title = s.expect;
+      b.onclick = function () { s.run(self); self.cam.reset(self.body); };
+      zn.appendChild(b);
+    })(SCENARIOS[i]);
+  }
+  document.getElementById('runchecks').onclick = function () {
+    var el = document.getElementById('checks');
+    el.textContent = 'running...';
+    setTimeout(function () {
+      var r = runChecks(), pass = 0, k;
+      el.textContent = '';
+      for (k = 0; k < r.length; k++) if (r[k].pass) pass++;
+      var sum = document.createElement('div');
+      sum.id = 'sum'; sum.className = pass === r.length ? 'p' : 'f';
+      sum.textContent = pass + '/' + r.length + ' passed';
+      el.appendChild(sum);
+      for (k = 0; k < r.length; k++) {
+        var d = document.createElement('div');
+        d.className = 'chk ' + (r[k].pass ? 'p' : 'f');
+        d.textContent = (r[k].pass ? 'PASS  ' : 'FAIL  ') + r[k].name;
+        var s = document.createElement('small'); s.textContent = r[k].detail;
+        d.appendChild(s); el.appendChild(d);
+      }
+      console.log('[self-checks] ' + pass + '/' + r.length + ' passed');
+      for (k = 0; k < r.length; k++) console.log((r[k].pass ? 'PASS ' : 'FAIL ') + r[k].name + ' - ' + r[k].detail);
+    }, 16);
+  };
+};
+Game.prototype.refresh = function () {
+  for (var i = 0; i < this.sliders.length; i++) this.sliders[i]();
+};
+Game.prototype.place = function (x, y, z, vx, vy, vz, yaw) {
+  this.ctrl.webs.reset(this.body);
+  this.body.spawn(x, y, z);
+  this.body.vel.set(vx || 0, vy || 0, vz || 0);
+  this.body.safe.set(x, y, z);
+  this.cam.yaw = yaw || 0; this.ctrl.yaw = yaw || 0;
+  this.cam.reset(this.body);
+  this.clock.flush();
+};
+Game.prototype.onKey = function (e) {
+  if (e.code === 'F1' || e.code === 'F3') {
+    e.preventDefault(); this.hud.classList.toggle('on'); return;
+  }
+  if (e.code === 'KeyP') { this.clock.paused = !this.clock.paused; return; }
+  if (e.code === 'BracketRight') { this.clock.pending++; return; }
+  if (e.code === 'KeyT') { this.slow = !this.slow; C.sim.timeScale = this.slow ? 0.25 : 1; return; }
+  for (var i = 0; i < SCENARIOS.length; i++) {
+    if (SCENARIOS[i].key === e.code) { e.preventDefault(); SCENARIOS[i].run(this); this.cam.reset(this.body); return; }
+  }
+};
+Game.prototype.loop = function () {
+  var self = this;
+  requestAnimationFrame(function () { self.loop(); });
+  var now = performance.now(), raw = (now - this.last) / 1000;
+  this.last = now;
+  this.frameMs += (raw * 1000 - this.frameMs) * 0.1;
+  this.fps = this.frameMs > 0 ? 1000 / this.frameMs : 0;
+
+  this.input.beginFrame();
+  this.cam.handleLook(this.input);
+  this.ctrl.yaw = this.cam.yaw;
+  this.ctrl.pitch = this.cam.pitch;
+
+  // Targeting at render rate: it feeds an indicator, and a cone of raycasts
+  // 120x/sec is wasted work. Attach uses the cached candidate.
+  this.aimO.copy(this.cam.cur);
+  this.cam.aimDir(this.aimD);
+  this.ctrl.aimO.copy(this.aimO); this.ctrl.aimD.copy(this.aimD);
+  this.ctrl.webs.updateTargeting(this.body, 'left', this.aimO, this.aimD);
+  this.ctrl.webs.updateTargeting(this.body, 'right', this.aimO, this.aimD);
+
+  if (this.started) {
+    var ctrl = this.ctrl, input = this.input;
+    this.clock.advance(raw, function (dt) { ctrl.step(input, dt); });
+  }
+
+  var alpha = this.clock.alpha, fdt = Math.min(raw, 0.05);
+  this.ctrl.webs.left.updateVisual(fdt);
+  this.ctrl.webs.right.updateVisual(fdt);
+
+  // Anchor flash on the rising edge of each attach.
+  for (var si = 0; si < 2; si++) {
+    var side = si === 0 ? 'left' : 'right';
+    var teth = si === 0 ? this.ctrl.webs.left : this.ctrl.webs.right;
+    if (teth.attached && !this.wasAttached[side]) {
+      this.fx.spawn('attach', teth.anchor.p.x, teth.anchor.p.y, teth.anchor.p.z, 1);
+    }
+    this.wasAttached[side] = teth.attached;
+  }
+
+  var recoil = this.ctrl.impacts.recoil; this.ctrl.impacts.recoil = 0;
+  this.hero.update(this.body, this.ctrl.webs, alpha, fdt, this.ctrl.landing,
+    recoil, this.ctrl.impacts.dir, this.ctrl.wall);
+
+  this.cam.shake = Math.min(1, this.cam.shake + this.ctrl.impacts.shake);
+  this.ctrl.impacts.shake = 0;
+  this.cam.update(this.body, alpha, fdt);
+
+  this.webVis.update(this.ctrl.webs, this.hero.handL, this.hero.handR, this.cam.cam.position);
+  this.crowd.update(this.body, fdt, now);
+  this.fx.update(this.body, this.cam.cam, fdt);
+
+  if (this.hud.classList.contains('on')) this.tele.textContent = this.telemetry();
+  this.renderer.render(this.scene, this.cam.cam);
+};
+function f3(v) { return v.x.toFixed(1) + ', ' + v.y.toFixed(1) + ', ' + v.z.toFixed(1); }
+Game.prototype.telemetry = function () {
+  var b = this.body, w = this.ctrl.webs, a = w.assist.c, out = [];
+  function p(k, v) { out.push((k + '                    ').slice(0, 19) + ' ' + v); }
+  p('FPS', this.fps.toFixed(0) + '   (' + this.frameMs.toFixed(1) + ' ms)');
+  p('Fixed steps', this.clock.steps + '   physics ' + this.clock.ms.toFixed(2) + ' ms');
+  p('Sim', C.sim.physicsHz + ' Hz   scale ' + C.sim.timeScale.toFixed(2) +
+    '   t ' + b.simTime.toFixed(1) + ' s');
+  out.push('');
+  p('Position', f3(b.pos));
+  p('Velocity', f3(b.vel));
+  p('Speed', b.speed.toFixed(2) + ' m/s   (h ' + b.hSpeed.toFixed(2) +
+    ', v ' + b.vel.y.toFixed(2) + ')');
+  p('Grounded', b.grounded + '   presentation ' + b.presentation);
+  p('Dive', this.ctrl.air.dive.toFixed(2) + '   control lock ' + b.lock.toFixed(2) + ' s');
+  var flags = [];
+  for (var fk in b.caps) if (b.caps[fk]) flags.push(fk);
+  p('Capabilities', flags.length ? flags.join(' ') : '(none)');
+  out.push('');
+  var wl = this.ctrl.wall;
+  p('Wall', wl.has
+    ? wl.mode + '   normal ' + f3(wl.n) + '   dist ' + wl.dist.toFixed(2) + ' m'
+    : 'no wall in probe range');
+  if (wl.has) {
+    var tanv = b.vel.clone().projectOnPlane(wl.n).length();
+    var approach = b.vel.clone().norm(0, 0, 1).dot(wl.n);
+    p('Wall motion', 'tangential ' + tanv.toFixed(1) + ' m/s   approach dot ' +
+      approach.toFixed(2) + '   runTime ' + wl.runTime.toFixed(2) + ' s');
+  }
+  p('Zip', this.ctrl.zip.active
+    ? 'ACTIVE -> ' + f3(this.ctrl.zip.anchor) + '   t ' + this.ctrl.zip.time.toFixed(2) + ' s'
+    : 'idle  (Q)');
+  p('Point launch', this.ctrl.launch.active
+    ? 'CHARGING ' + (this.ctrl.launch.charge * 100).toFixed(0) + '%   at ' + f3(this.ctrl.launch.point)
+    : 'idle  (hold E)');
+  out.push('');
+  for (var i = 0; i < w.list.length; i++) {
+    var t = w.list[i], tag = t.side === 'left' ? 'L' : 'R';
+    if (!t.attached) {
+      var tg = w.target[t.side];
+      p(tag + ' web', 'detached   candidates ' + (tg ? tg.count : 0) + '   ' +
+        (tg && tg.found ? 'target score ' + tg.best.score.toFixed(0) +
+          '  d ' + tg.best.dist.toFixed(1) + ' m' : 'no target (' + (tg ? tg.reason : 'n/a') + ')'));
+    } else {
+      p(tag + ' web', t.state + '   anchor ' + f3(t.anchor.p));
+      p(tag + ' length', 'L ' + t.length.toFixed(2) + '  d ' + t.dist.toFixed(2) +
+        '  ext ' + t.ext.toFixed(3) + ' m');
+      p(tag + ' motion', 'radial ' + t.vRadial.toFixed(2) + '  tangential ' + t.vTangential.toFixed(2));
+      p(tag + ' force', 'tension ' + t.tension.toFixed(0) + ' N');
+    }
+    if (t.releaseTime > -Infinity) p(tag + ' release dv', t.releaseDelta.toFixed(6) + '  (must be 0)');
+  }
+  out.push('');
+  p('Assist mode', C.assist.purePhysics ? 'PURE PHYSICS' : 'YBOY ASSIST');
+  p('Assist accel', 'tang ' + a.tangential.toFixed(1) + '  pump ' + a.pump.toFixed(1) +
+    '  bottom ' + a.bottom.toFixed(1) + '  steer ' + a.steering.toFixed(1));
+  p('Assist energy', a.secEnergy.toFixed(0) + ' / ' + C.assist.maxEnergyPerSecond + ' J/s' +
+    (a.limited ? '  [LIMITED]' : '') + (a.stepLimited ? '  [STEP CAP]' : ''));
+  out.push('');
+  var im = b.lastImpact;
+  p('Last impact', im.cat === 'none' ? 'none' :
+    im.cat.toUpperCase() + '  closing ' + im.closing.toFixed(1) + ' m/s  ' +
+    (b.simTime - im.t).toFixed(1) + ' s ago');
+  p('Camera', 'fov ' + this.cam.fov.toFixed(0) + '  dist ' + this.cam.dist.toFixed(1) +
+    '  ' + (this.cam.obstructed ? 'OBSTRUCTED' : 'clear'));
+  p('Safe pos', f3(b.safe) + '   age ' + b.safeAge.toFixed(1) + ' s');
+  p('NPCs', 'near ' + this.crowd.near + '   mid ' + this.crowd.mid +
+    '   far ' + this.crowd.far + '   total ' + this.crowd.npcs.length);
+  var warn = [];
+  if (this.clock.capHit) warn.push('SUBSTEP CAP');
+  if (!b.finite) warn.push('NON-FINITE RECOVERED');
+  if (b.clamps > 0) warn.push('SPEED CLAMP x' + b.clamps);
+  if (b.recoveries > 0) warn.push('RECOVERIES x' + b.recoveries);
+  if (this.clock.paused) warn.push('PAUSED  ( ] steps )');
+  p('Warnings', warn.length ? warn.join('  |  ') : 'none');
+  return out.join('\n');
+};
+
+if (typeof THREE !== 'undefined') new Game(document.getElementById('game'));
+</script>
+</body>
+</html>
